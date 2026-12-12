@@ -168,10 +168,9 @@ One file, `bib/{{bib_stem}}.bib`, used through natbib + BibTeX: cite with
 with `\bibliography{{{bib_stem}}}` (style `{{bib_style}}`, or
 `ACM-Reference-Format` under `acmart`).
 {{#bibtool.bst}}
-`bib/workflow-plainnat.bst` is
-`plainnat` changed to keep titles' case, print no URL beside a DOI, and say
-"pages" for an en-dash range; sync writes it because `workflow.json` sets
-`bibtool.bst`.
+`bib/workflow-plainnat.bst` is `plainnat` changed to keep titles' case,
+print no URL beside a DOI, and say "pages" for an en-dash range; sync
+writes it because `workflow.json` sets `bibtool.bst`.
 {{/bibtool.bst}}
 {{^bibtool.bst}}
 `plainnat` lowercases a title's letters after the first, except braced

@@ -489,7 +489,7 @@ class TexComponentTest(unittest.TestCase):
         files = self.render(cfg)
         self.assertIn(b"\\bibliographystyle{plainnat}", files["tex/preamble/shard-driver.tex"])
         self.assertIn(b"'\\bibliographystyle{plainnat}'", files["tex/Makefile"])
-        self.assertNotIn(b"workflow-plainnat.bst is", files["tex/AGENTS.md"])
+        self.assertNotIn(b"workflow-plainnat.bst` is", files["tex/AGENTS.md"])
         self.assertIn(b"gives\n`workflow-plainnat`", files["tex/AGENTS.md"])
         self.assertNotIn("tex/bib/workflow-plainnat.bst", files)
 

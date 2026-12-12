@@ -292,10 +292,11 @@ make -C tex check selftest arxiv-smoke
 ```
 
 and the STYLE.md cutting pass on every file touched, and for stages 3, 4
-and 6 the independent read ("Gates"). Before a PR is opened,
-`{{check_command}}` runs these as its common `tex` job (tex/AGENTS.md,
-"Build"). The hand-over and the PR description say which checks ran and
-passed. Tick the step in the proposal's Implementation steps with its PR
+and 6 the independent read ("Gates"). Before a PR is opened, the
+project's check,
+`{{check_command}}`,
+runs these as its common `tex` job (tex/AGENTS.md, "Build"). The
+hand-over and the PR description say which checks ran and passed. Tick the step in the proposal's Implementation steps with its PR
 number; the Status line stays one line.
 {{#legacy_before}}
 (A proposal written before {{legacy_before}} has no ticked list: keep its
