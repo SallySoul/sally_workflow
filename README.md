@@ -1,3 +1,85 @@
 # sally_workflow
 
-A shared research workflow (process files and skills, bibtool, tex infrastructure), vendored into each project by a sync command.
+A shared research workflow, vendored into each project by a sync
+command: proposals with gated implementation steps, the
+`/implement-proposal` and `/tex-topic` skills for Claude Code, the
+design-doc templates, and a local CI runner. (bibtool and the tex
+infrastructure follow.)
+
+A project holds ordinary committed copies of the files, so every session
+and worktree sees them and nothing is installed. Two kinds of file:
+
+- **Managed**: written by `tools/workflow/sync.py`, the same in every
+  project apart from placeholders, never edited in a project.
+- **Seeded**: the project's own (`AGENTS.md`, `CLAUDE.md`, `README.md`,
+  `design_docs/README.md`, ...), which point to the managed ones. Sync
+  never writes inside them.
+
+## Layout
+
+```text
+manifest.json   components, the files each manages, and the example slots
+process/        workflow/{AGENTS,README,design_docs}.md, the five
+                design_docs/_*template.md, .claude/skills/{implement-proposal,tex-topic}
+sync/           sync.py and ci.py (vendored as tools/workflow/), their tests
+example/        a project after its first sync, used by the tests
+docs/ORIGINS.md where every file came from
+```
+
+Files are stored as a project holds them, with placeholders filled from
+the project's `workflow.json`: `{{name}}`, `{{owner}}`, `{{bib}}`,
+`{{check_command}}`, `{{ex.<slot>}}` (example wording, with neutral
+defaults in `manifest.json`), and `{{#legacy_before}}...{{/legacy_before}}`
+for text shown only when the project sets that date.
+
+## In a project
+
+`workflow.json` at the project root (see `example/workflow.json`):
+
+```json
+{
+  "name": "example",
+  "owner": "example-owner",
+  "bib": "tex/bib/example.bib",
+  "check_command": "python3 tools/workflow/ci.py",
+  "legacy_before": "2026-01-01",
+  "components": ["process"],
+  "examples": { "design_kinds": "a solver, a mesh, a tool" },
+  "ci": { "jobs": [
+    { "name": "tests", "paths": ["."], "except": ["^design_docs/", "\\.md$"],
+      "run": ["python3 -m unittest discover -s tests"] }
+  ] }
+}
+```
+
+`legacy_before` and `examples` are optional. Then:
+
+```sh
+python3 tools/workflow/sync.py --from https://github.com/SallySoul/sally_workflow [--rev <commit>]
+python3 tools/workflow/sync.py --check     # offline; CI's `workflow` job
+python3 tools/workflow/ci.py [--all | --list | --status | JOB ...]
+```
+
+Sync renders every managed file, writes it and records the source commit
+and each file's hash in `workflow.lock`. It refuses to overwrite a managed
+file edited in the project (or a file it did not write) and prints the
+diff; `--force` overwrites, for a project's first sync. It never commits
+or pushes. `ci.py` runs the common `workflow` job and the project's jobs
+that the branch's changes need; `--help` says more.
+
+## Checks
+
+```sh
+/usr/bin/python3 -m unittest discover -v
+```
+
+After changing a file under `process/` or `sync/`, commit it, then
+re-render the example from that clean commit and commit the result:
+
+```sh
+python3 sync/sync.py --root example --from .
+```
+
+## Licence
+
+MIT; see [LICENSE](LICENSE).
