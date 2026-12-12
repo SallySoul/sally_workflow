@@ -150,6 +150,27 @@ class RunTest(unittest.TestCase):
         self.assertNotIn("changed the working tree", out)
         self.assertRegex(out, r"(?m)^workflow +pass ")
 
+    def test_the_project_sty_reaches_every_build(self):
+        # example-local.sty defines \\orient, which the example shard uses:
+        # the isolation build, a document and the arXiv bundle all load it
+        # through example.sty, and without it the shard does not compile.
+        if helpers.texlive_year() != "2025":
+            self.skipTest("needs TeX Live 2025's pdflatex on PATH")
+        root = helpers.copy_example(self)
+        tex = os.path.join(root, "tex")
+        for target in ("check-shard SHARD=example/long", "check-doc DOC=example-article",
+                       "arxiv-smoke"):
+            code, out = helpers.run(["make", "-C", tex] + target.split())
+            self.assertEqual(code, 0, target + "\n" + out)
+        bundle = os.path.join(root, "build", "tex", "arxiv-smoke", "example-acm")
+        self.assertTrue(os.path.exists(os.path.join(bundle, "example-local.sty")))
+        with open(os.path.join(bundle, "main.log"), errors="replace") as f:
+            self.assertIn("example-local.sty", f.read())
+        os.remove(os.path.join(tex, "preamble", "example-local.sty"))
+        code, out = helpers.run(["make", "-C", tex, "check-shard", "SHARD=example/long"])
+        self.assertNotEqual(code, 0, out)
+        self.assertIn("Undefined control sequence", out)
+
     def test_every_job_runs_when_one_fails(self):
         def edit(root):
             path = os.path.join(root, "workflow.json")

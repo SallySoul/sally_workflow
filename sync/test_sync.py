@@ -473,7 +473,7 @@ class TexComponentTest(unittest.TestCase):
         sty = files["tex/preamble/proj.sty"].decode("utf-8")
         self.assertIn("\\ProvidesPackage{proj}", sty)
         self.assertIn("\\newcommand\\proj@topic[1]", sty)
-        self.assertIn("\\IfFileExists{local.sty}{\\RequirePackage{local}}{}", sty)
+        self.assertIn("\\IfFileExists{proj-local.sty}{\\RequirePackage{proj-local}}{}", sty)
         driver = files["tex/preamble/shard-driver.tex"].decode("utf-8")
         self.assertIn("\\usepackage{proj}\n", driver)
         self.assertIn("\\bibliography{refs}\n", driver)
@@ -539,31 +539,61 @@ class TexComponentTest(unittest.TestCase):
             dest = sync_mod.render(entry["dest"], {"name": "example"}, "t")
             self.assertEqual(files[dest].decode("utf-8"), want, entry["src"])
 
+    GUIDES = ("AGENTS.md", "STYLE.md", "WORKFLOW.md", "REFERENCES.md")
+
+    def guides(self, files):
+        return {g: files["tex/" + g].decode("utf-8") for g in self.GUIDES}
+
     def test_the_guides_read_without_companions(self):
-        # example/ has no STYLE-project.md or WORKFLOW-project.md: the guides
-        # name them as optional and leave no placeholder or empty slot.
-        for name in ("AGENTS.md", "STYLE.md", "WORKFLOW.md", "REFERENCES.md"):
-            path = os.path.join(helpers.EXAMPLE, "tex", name)
-            with open(path, encoding="utf-8") as f:
-                text = f.read()
+        # The guides are the same text whether or not a project has seeded
+        # its companions, so each names them as optional and leaves no
+        # placeholder or empty slot.
+        guides = self.guides(self.render(self.config()))
+        for name, text in guides.items():
             self.assertNotIn("{{", text, name)
             self.assertNotIn("()", text, name)
-        self.assertFalse(os.path.exists(os.path.join(helpers.EXAMPLE, "tex", "STYLE-project.md")))
-        with open(os.path.join(helpers.EXAMPLE, "tex", "STYLE.md"), encoding="utf-8") as f:
-            self.assertIn("`tex/STYLE-project.md` when it has one", f.read())
-        with open(os.path.join(helpers.EXAMPLE, "tex", "WORKFLOW.md"), encoding="utf-8") as f:
-            self.assertIn("`tex/WORKFLOW-project.md` when it has one", f.read())
+        self.assertIn("`tex/STYLE-project.md` when it has one", guides["STYLE.md"])
+        self.assertIn("`tex/WORKFLOW-project.md` when it has one", guides["WORKFLOW.md"])
+        self.assertIn("`STYLE-project.md`, `WORKFLOW-project.md`, if present", guides["AGENTS.md"])
+        self.assertIn("`preamble/example-local.sty`, if\n  present", guides["AGENTS.md"])
+        self.assertIn("`texlive-packages-project.txt`, if present", guides["AGENTS.md"])
+        sty = self.render(self.config())["tex/preamble/example.sty"].decode("utf-8")
+        self.assertIn("\\IfFileExists{example-local.sty}", sty)
 
-    def test_project_slots_reach_the_guides(self):
+    def test_the_guides_point_to_the_companions(self):
+        # example/ seeds each companion the guides name, at the path they
+        # give, and sync's output names them all.
+        tex = os.path.join(helpers.EXAMPLE, "tex")
+        files = self.render(self.config())
+        guides = self.guides(files)
+        for path, guide in (("STYLE-project.md", "STYLE.md"),
+                            ("WORKFLOW-project.md", "WORKFLOW.md"),
+                            ("preamble/example-local.sty", "AGENTS.md"),
+                            ("texlive-packages-project.txt", "AGENTS.md")):
+            self.assertIn(path, guides[guide], path)
+            self.assertNotIn("tex/" + path, files, "a companion is never managed: " + path)
+        for path in ("STYLE-project.md", "WORKFLOW-project.md", "preamble/example-local.sty"):
+            self.assertTrue(os.path.exists(os.path.join(tex, path)), path)
+        with open(os.path.join(tex, "preamble", "example-local.sty")) as f:
+            self.assertIn("\\newcommand{\\orient}", f.read())
+        with open(os.path.join(tex, "shards", "example", "long.tex")) as f:
+            self.assertIn("\\orient(a, b, c)", f.read())
+        self.assertIn("texlive-packages-project.txt",
+                      files["tex/texlive-packages.txt"].decode("utf-8"))
+
+    def test_the_moved_repository_slot_takes_a_bare_example(self):
         cfg = self.config()
-        cfg["examples"] = {"moved_repository": "the old host moved to `github.com/x/y`.",
+        cfg["examples"] = {"moved_repository": "`{Old}`, now at `github.com/x/y`",
                            "two_names": "Bowyer and Watson"}
         files = self.render(cfg)
         refs = files["tex/REFERENCES.md"].decode("utf-8")
-        self.assertIn("  For example,\n  the old host moved to `github.com/x/y`.\n", refs)
+        self.assertIn("  carries its history (for example,\n"
+                      "  `{Old}`, now at `github.com/x/y`).\n"
+                      "  Without a `CITATION.cff`", refs)
         self.assertIn('"Bowyer and Watson"', files["tex/STYLE.md"].decode("utf-8"))
-        with open(os.path.join(helpers.EXAMPLE, "tex", "REFERENCES.md"), encoding="utf-8") as f:
-            self.assertNotIn("For example,", f.read())
+        default = self.render(self.config())["tex/REFERENCES.md"].decode("utf-8")
+        self.assertIn("  carries its history.\n  Without a `CITATION.cff`", default)
+        self.assertNotIn("history (for example", default)
 
 
 class ManifestTest(unittest.TestCase):

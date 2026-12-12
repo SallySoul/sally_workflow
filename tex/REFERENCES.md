@@ -82,11 +82,8 @@ conversions anyway.
   `bibtool`, and the hosts in `workflow.json`'s `bibtool.gitlab_hosts`).
   Cite the canonical repository, not a GitHub mirror of a GitLab project.
   Code once kept in Subversion may have moved: look for the forge that now
-  carries its history.
-{{#ex.moved_repository}}
-  For example,
-  {{ex.moved_repository}}
-{{/ex.moved_repository}}
+  carries its history{{#ex.moved_repository}} (for example,
+  {{ex.moved_repository}}){{/ex.moved_repository}}.
   Without a `CITATION.cff` the author is the forge owner's name
   (`{pycodegen}`): ask the owner for the authors (`AUTHOR=`).
   Another host is refused; list the work in the hand-over and propose adding the

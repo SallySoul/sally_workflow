@@ -14,8 +14,8 @@ and worktree sees them and nothing is installed. Two kinds of file:
   project apart from placeholders, never edited in a project.
 - **Seeded**: the project's own (`AGENTS.md`, `CLAUDE.md`, `README.md`,
   `design_docs/README.md`, `tex/STYLE-project.md`,
-  `tex/WORKFLOW-project.md`, `tex/preamble/local.sty`, the shards and
-  documents, ...), which point to the managed ones or are read by them.
+  `tex/WORKFLOW-project.md`, `tex/preamble/<name>-local.sty`,
+  `tex/texlive-packages-project.txt`, the shards and documents, ...), which point to the managed ones or are read by them.
   Sync never writes inside them.
 
 ## Layout

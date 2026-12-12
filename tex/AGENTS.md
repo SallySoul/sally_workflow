@@ -24,8 +24,8 @@ each stage reviewed by the owner): follow [WORKFLOW.md](WORKFLOW.md)
 - `shards/<topic>/*.tex`: shard files (below). Topics are named for content
   (`ghost-search`), not for proposals.
 - `preamble/{{name}}.sty`: every package and document-wide macro shared
-  with other projects (managed); `preamble/local.sty`, if present, the
-  project's own (seeded; loaded last).
+  with other projects (managed); `preamble/{{name}}-local.sty`, if
+  present, the project's own (seeded; loaded last).
 - `preamble/shard-driver.tex`: compiles one shard file alone (`article`).
 - `docs/<document>/main.tex`: top-level documents (class, front matter,
   `\input` of shards).
@@ -40,7 +40,9 @@ each stage reviewed by the owner): follow [WORKFLOW.md](WORKFLOW.md)
 - `selftest/`: known-bad fixtures for `make selftest`; not real shards.
 - `Makefile`, `latexmkrc`, `.chktexrc`, `overfull.awk`: build and lint
   configuration.
-- `texlive-packages.txt`: the TeX Live packages the build needs.
+- `texlive-packages.txt`: the TeX Live packages the build needs (managed);
+  `texlive-packages-project.txt`, if present, those only this project's
+  `{{name}}-local.sty`, shards or documents need (seeded).
 - Output goes to `build/tex/` at the repo root (gitignored), never into
   `tex/` or `target/`.
 
@@ -64,8 +66,8 @@ no `\begin{document}`. It **may** use standard LaTeX and anything
 `\shardtopic{<topic>}`, `<topic>` being its directory name. It **must not**:
 
 - load packages or define document-wide macros (add them to
-  `preamble/local.sty`, or, for every project, to `{{name}}.sty` in
-  sally_workflow);
+  `preamble/{{name}}-local.sty`, or, for every project, to `{{name}}.sty`
+  in sally_workflow);
 - use `\include` (only `\input`);
 - need `-shell-escape` (no `minted`, `svg`, `pythontex`, `gnuplottex`);
 - `\ref` another topic's labels: use `\shardref` (below).
@@ -83,7 +85,7 @@ reason), and the log has no undefined references or citations. Overfull
 boxes are not checked here.
 
 **Cross-topic references.** `Section~\shardref{<topic>}{<label>}`, e.g.
-`\shardref{example}{example:sec:<name>}`. When `<topic>` is in the build (some
+`\shardref{example}{example:sec:<section>}`. When `<topic>` is in the build (some
 `\input` file has `\shardtopic{<topic>}`), it is `\ref{<label>}`, so a wrong
 label fails as an undefined reference. Otherwise, as in a shard's isolation
 build, it prints a bold **[<topic>]** placeholder and does not fail.
@@ -212,8 +214,8 @@ and `ICS ’15`), and title case for a title, booktitle, author or editor
 field that is entirely upper case, as World Scientific's are:
 `DEVILLERS, OLIVIER` to `Devillers, Olivier`; a title, author or editor
 with any lower-case letter is never touched, but acronyms inside an
-all-caps title come out as `Gpu`; the table is in
-`tools/bibtool/bibtool.py`),
+all-caps title come out as `Gpu`; the conversions table is in
+`tools/bibtool/bibtool.py`'s docstring),
 which `bib-add` lists: review them. For a DOI, `year` and `month` are the
 print issue's when the record has one (Crossref's `published-print`, from
 doi.org's CSL JSON), not the earlier online date: MNRAS 455 (2016) is
@@ -316,15 +318,14 @@ removes `build/tex/` only.
 project does not declare it): it runs the bibliography tool's tests,
 `make -C tex check selftest` and `make -C tex arxiv-smoke` when `tex/`,
 `tools/bibtool/` or the `.bib` change, on this machine's TeX Live, which
-must be 2025. A hosted CI that installs TeX Live installs only the
-packages in `texlive-packages.txt`: **a new package (in `{{name}}.sty`,
-`local.sty`, a document class, or one they load) must be added there**
-(in sally_workflow, which manages the list), or that CI fails with a
-missing `.sty`, class or font. Changing the list invalidates such a CI's
-TeX Live cache, so its next run pays a full install (1 to 18 min, by
-mirror speed). `tlmgr info --list <file>` or `tlmgr search --global
---file <file>` names the package that provides a file. If a hosted CI
-runs these checks behind a path filter, keep them out of the *required*
-checks in branch protection: a workflow skipped by its path filter
-reports no status, so PRs that do not touch `tex/` would wait on it
-forever.
+must be 2025.
+
+**TeX Live packages.** `texlive-packages.txt` lists every TeX Live package
+the managed files and the shared templates need, for a machine that
+installs only those. A package that `{{name}}.sty` or a document class
+needs goes there, in sally_workflow (the list is managed). A package only
+this project needs (for its `{{name}}-local.sty`, its shards or its
+documents) goes in `texlive-packages-project.txt`, the project's own
+list in the same format, never upstream. An installer reads both files
+when the second exists. `tlmgr info --list <file>` or `tlmgr search
+--global --file <file>` names the package that provides a file.

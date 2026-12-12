@@ -23,8 +23,9 @@ one PR containing only the sync output.
   bibtool reads a project's settings from `workflow.json` at run time.
 - `tex/`: the tex component, stored as a project holds it, with
   placeholders (`preamble/project.sty` becomes `preamble/<name>.sty`). Its
-  project parts (`STYLE-project.md`, `WORKFLOW-project.md`, `local.sty`,
-  shards and documents) are seeded in each project, never kept here.
+  project parts (`STYLE-project.md`, `WORKFLOW-project.md`,
+  `preamble/<name>-local.sty`, `texlive-packages-project.txt`, shards and
+  documents) are seeded in each project, never kept here.
 - `example/`: a project after its first sync, with neutral names. Its
   seeded files are written by hand; the rest is sync output.
 - `docs/ORIGINS.md`: every file in the repository and where it came from.

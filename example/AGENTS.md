@@ -28,11 +28,14 @@ section with what the project is, who owns it and what it values. See
 - `tex/`: LaTeX publications; start at `tex/AGENTS.md`. The shards and
   documents (`tex/shards/`, `tex/docs/`; today only the templates) are this
   project's; so are `tex/bib/example.bib`, the one bibliography (entries
-  are fetched with `make -C tex bib-add`, never written by hand), and
-  `tex/bib/corrections.json`, its corrections table.
+  are fetched with `make -C tex bib-add`, never written by hand),
+  `tex/bib/corrections.json`, its corrections table, and the companions
+  `tex/STYLE-project.md`, `tex/WORKFLOW-project.md` and
+  `tex/preamble/example-local.sty`.
 - `workflow/`, `.claude/skills/`, `design_docs/_*template.md`,
   `tools/workflow/`, `tools/bibtool/`, and in `tex/` the guides, the build
-  files, `preamble/` and `selftest/`, and `bib/workflow-plainnat.bst`:
+  files, `preamble/example.sty` and `preamble/shard-driver.tex`,
+  `selftest/`, and `bib/workflow-plainnat.bst`:
   managed by sally_workflow (`workflow.lock` lists them); `workflow.json`
   holds this project's settings and CI jobs.
 

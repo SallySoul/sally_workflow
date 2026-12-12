@@ -4,8 +4,8 @@
 % Shards may use anything this file provides and must not load packages
 % themselves: add packages and document-wide macros here instead. This file
 % is managed, so a macro or package only this project needs goes in
-% preamble/local.sty, the project's own file, which is loaded last if it
-% exists.
+% preamble/{{name}}-local.sty, the project's own file, which is loaded last
+% if it exists.
 %
 % Class-aware: documents may use article, acmart or other classes. Where a
 % class already loads a package, or conflicts with one, branch on
@@ -113,7 +113,8 @@
 
 % ---------------------------------------------------------------------------
 % The project's own packages and macros, if it has any (seeded; sync never
-% writes preamble/local.sty).
-\IfFileExists{local.sty}{\RequirePackage{local}}{}
+% writes preamble/{{name}}-local.sty). The project's name in the file's name
+% keeps a stray local.sty elsewhere on the TeX search path from being loaded.
+\IfFileExists{{{name}}-local.sty}{\RequirePackage{{{name}}-local}}{}
 
 \endinput
