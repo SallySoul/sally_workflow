@@ -70,8 +70,9 @@ line and decisions in a "Decision log".
 A gate is you reading a step's result. At each one the session gives you,
 in its final message:
 
-- what to read (the rendered artifact: {{ex.owner_reads}}; and how to
-  build it) and what it wants you to decide;
+- what to read (the rendered artifact:
+  {{ex.owner_reads}};
+  and how to build it) and what it wants you to decide;
 - what the deciding check and an independent fresh-context read found;
 - what was checked only by machine, and what could not run on this
   machine.
@@ -111,9 +112,14 @@ goes through its long-form gate before the others begin theirs.
 ## Checks
 
 ```sh
-{{check_command}}                  # the jobs this branch's changes need
-python3 tools/workflow/ci.py --list      # which jobs those are
-python3 tools/workflow/ci.py --all       # every job
-python3 tools/workflow/ci.py --status    # run them, post the result on the pushed commit
-python3 tools/workflow/sync.py --check   # the managed files are unedited
+# the jobs this branch's changes need
+{{check_command}}
+# which jobs those are
+python3 tools/workflow/ci.py --list
+# every job
+python3 tools/workflow/ci.py --all
+# run them, post the result on the pushed commit
+python3 tools/workflow/ci.py --status
+# the managed files are unedited
+python3 tools/workflow/sync.py --check
 ```

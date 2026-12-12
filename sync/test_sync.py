@@ -286,6 +286,13 @@ class RenderTest(unittest.TestCase):
         self.v["legacy_before"] = "x"
         self.assertEqual(sync_mod.render(text, self.v, "t"), "a\nold\nb\n")
 
+    def test_a_slot_with_no_value_hides_its_section(self):
+        text = "a\n{{#ex.opt}}\nin {{ex.opt}}\n{{/ex.opt}}\nb\n"
+        self.v["ex.opt"] = ""
+        self.assertEqual(sync_mod.render(text, self.v, "t"), "a\nb\n")
+        self.v["ex.opt"] = "out/"
+        self.assertEqual(sync_mod.render(text, self.v, "t"), "a\nin out/\nb\n")
+
     def test_unknown_placeholder_is_an_error(self):
         with self.assertRaises(sync_mod.Error):
             sync_mod.render("{{nmae}}", self.v, "t")
@@ -318,6 +325,25 @@ class RenderTest(unittest.TestCase):
         self.assertEqual(code, 0, out)
         with open(os.path.join(root, "workflow", "README.md")) as f:
             self.assertIn("Something to build: a solver, a mesh", f.read())
+
+    def test_investigation_slots(self):
+        path = os.path.join("design_docs", "_investigation-template.md")
+        with open(os.path.join(helpers.EXAMPLE, path), encoding="utf-8") as f:
+            text = f.read()
+        self.assertIn("starting with\nthe proposal or step that needs it;", text)
+        self.assertNotIn("measurement meant to be kept", text)
+        root = helpers.copy_example(self)
+        cfg = load(os.path.join(root, "workflow.json"))
+        cfg["examples"] = {"investigation_source": "the roadmap item",
+                           "results_dir": "out/"}
+        write(os.path.join(root, "workflow.json"), json.dumps(cfg))
+        code, out = helpers.sync(root, "--from", helpers.REPO)
+        self.assertEqual(code, 0, out)
+        with open(os.path.join(root, path), encoding="utf-8") as f:
+            text = f.read()
+        self.assertIn("- **Related:**\n  the roadmap item;\n", text)
+        self.assertIn("goes in\n`out/`,\nby the rules", text)
+        self.assertNotIn("{{", text)
 
     def test_bad_settings_are_rejected(self):
         for change in ({"examples": {"no_such_slot": "x"}},

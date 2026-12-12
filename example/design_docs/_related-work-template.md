@@ -37,7 +37,9 @@ or a gate is passed; never add a row the owner did not decide. -->
 ## Summary
 
 Two or three sentences: the topic `<topic>`, the subject searched, and
-which parts of example (a component, an algorithm, later work) it may inform.
+which parts of example
+(a component, an algorithm, later work)
+it may inform.
 
 ## Context and motivation
 
@@ -145,8 +147,10 @@ with:
 
 - the technique, its key results and the works that state them;
 - the software that implements it;
-- what it might mean for example: which part (a component, an algorithm, later work), in terms
-  the design docs use, and nothing they do not say we do or plan.
+- what it might mean for example: which part
+  (a component, an algorithm, later work),
+  in terms the design docs use, and nothing they do not say we do or
+  plan.
 
 Then the **figure placeholders**, if any: caption and label the real
 figure will have, in the shared vocabulary (`tex/WORKFLOW.md`).

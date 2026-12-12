@@ -30,7 +30,10 @@ Files are stored as a project holds them, with placeholders filled from
 the project's `workflow.json`: `{{name}}`, `{{owner}}`, `{{bib}}`,
 `{{check_command}}`, `{{ex.<slot>}}` (example wording, with neutral
 defaults in `manifest.json`), and `{{#legacy_before}}...{{/legacy_before}}`
-for text shown only when the project sets that date.
+for text shown only when the project sets that date (likewise
+`{{#ex.<slot>}}...{{/ex.<slot>}}` for a slot whose default is empty, such
+as `results_dir`). A slot starts its own line and its line ends after it,
+so that a long project value leaves the text around it readable.
 
 ## In a project
 

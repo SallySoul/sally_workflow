@@ -7,9 +7,10 @@ it there and run tools/workflow/sync.py. Delete this comment in a copy. -->
 <!-- Template for a proposal that designs and builds something. For an
 investigation (a question answered with a recommendation) use
 _investigation-template.md; for a plan over work that already exists (a
-roadmap, {{ex.plan_pass}}) use _plan-template.md; for a tex/
-topic, _writing-template.md or _related-work-template.md. Delete these
-comments. -->
+roadmap,
+{{ex.plan_pass}})
+use _plan-template.md; for a tex/ topic, _writing-template.md or
+_related-work-template.md. Delete these comments. -->
 
 - **Status:** Draft | Proposed | Accepted | On Hold | Implemented | Superseded by [link]
   <!-- one line: the lifecycle value and a date; progress goes in
@@ -36,13 +37,16 @@ Two or three sentences: what this is and why it matters.
 
 ## Context and motivation
 
-What problem are we solving? What constraints apply ({{ex.constraints}})?
+What problem are we solving? What constraints apply
+({{ex.constraints}})?
 What exists today?
 
 ## Goals
 
 <!-- At least one goal is an outcome someone can measure or run when the
-work is done ({{ex.goals}}), not a description of the work. -->
+work is done
+({{ex.goals}}),
+not a description of the work. -->
 
 - ...
 
@@ -74,8 +78,10 @@ out. -->
 
 ## Validation
 
-How will we know it works? {{ex.validation}}. Give the
-commands and the tolerances: `/implement-proposal` runs them at each step's gate.
+How will we know it works?
+{{ex.validation}}.
+Give the commands and the tolerances: `/implement-proposal` runs them at
+each step's gate.
 
 ## Implementation steps
 

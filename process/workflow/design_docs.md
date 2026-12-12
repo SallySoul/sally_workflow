@@ -29,7 +29,9 @@ that builds something,
 [_investigation-template.md](../design_docs/_investigation-template.md)
 for a question answered with a finding and a recommendation, and
 [_plan-template.md](../design_docs/_plan-template.md) for a plan over
-existing work ({{ex.plan_pass}}, a roadmap); for a `tex/` writing topic,
+existing work
+({{ex.plan_pass}}, a roadmap);
+for a `tex/` writing topic,
 from [_writing-template.md](../design_docs/_writing-template.md) (a
 write-up of our own design) or
 [_related-work-template.md](../design_docs/_related-work-template.md) (a

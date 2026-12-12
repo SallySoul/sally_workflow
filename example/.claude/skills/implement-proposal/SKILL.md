@@ -21,11 +21,13 @@ List the implementation steps back to the owner. For each step, say:
 
 - what "done" means (behaviour, tests, docs), and that it can be one PR;
 - **the check that decides it**: a command that passes or fails
-  (`python3 tools/workflow/ci.py`, a named test, a result against a stated tolerance, a build, a lint, a benchmark) wherever one
-  exists. A step with no such check is decided by the owner's reading;
-  say so;
+  (`python3 tools/workflow/ci.py`, a named test,
+  a result against a stated tolerance, a build, a lint, a benchmark)
+  wherever one exists. A step with no such check is decided by the
+  owner's reading; say so;
 - **what the owner reads** at its gate: the rendered artifact
-  (a PDF and its build command, a results table, the public API), not only the diff.
+  (a PDF and its build command, a results table, the public API),
+  not only the diff.
 
 Suggest splitting or merging steps where that would make better PRs. In
 particular, merge consecutive steps that are decided by a command alone
@@ -125,6 +127,7 @@ they don't, say so.
 - If a step shows the proposal's goal cannot be met under its invariants
   (an editing step that cannot shorten, a new path that cannot match the reference),
   stop and tell the owner before running further steps.
-- A step whose check needs a machine this one is not (a cluster, a GPU)
+- A step whose check needs a machine this one is not
+  (a cluster, a GPU)
   is handed to the owner with the command to run; it is not reported as
   passed.

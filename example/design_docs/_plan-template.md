@@ -6,8 +6,9 @@ it there and run tools/workflow/sync.py. Delete this comment in a copy. -->
 
 <!-- Template for a plan: a proposal that designs nothing new but orders
 work over things that exist or are already designed. Two uses so far: a
-pass over existing artifacts (a refactoring, editing or migration pass, a rename), and
-a roadmap that sequences other proposals. Copy to
+pass over existing artifacts
+(a refactoring, editing or migration pass, a rename),
+and a roadmap that sequences other proposals. Copy to
 design_docs/proposals/<name>.md. Delete these comments and the sections
 marked for the other use. -->
 
@@ -38,9 +39,10 @@ Two or three sentences: what is changed or sequenced, and why now.
 ## Target
 
 <!-- The result, stated so that it can be measured when the work is done,
-with today's value beside it: "no module outside the core uses the old API (today 14 uses)", "every milestone maps to a step". A plan
-with no target cannot fail, so it cannot be reviewed. If the owner has
-not set one, ask; do not start steps without it. -->
+with today's value beside it:
+"no module outside the core uses the old API (today 14 uses)", "every milestone maps to a step".
+A plan with no target cannot fail, so it cannot be reviewed. If the
+owner has not set one, ask; do not start steps without it. -->
 
 | Measure | Today | Target | How it is measured |
 |---|---|---|---|
@@ -69,8 +71,9 @@ Rules every step keeps.
 
 <!-- Check them against the Target before the plan is proposed. If the
 invariants together make the target unreachable (for example
-"change no public API" with "remove the old interface"), list the conflict under Open questions
-with options; the owner chooses which gives way. -->
+"change no public API" with "remove the old interface"),
+list the conflict under Open questions with options; the owner chooses
+which gives way. -->
 
 ## Pilot
 

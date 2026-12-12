@@ -21,11 +21,13 @@ List the implementation steps back to the owner. For each step, say:
 
 - what "done" means (behaviour, tests, docs), and that it can be one PR;
 - **the check that decides it**: a command that passes or fails
-  (`{{check_command}}`, a named test, {{ex.deciding_check}}) wherever one
-  exists. A step with no such check is decided by the owner's reading;
-  say so;
+  (`{{check_command}}`, a named test,
+  {{ex.deciding_check}})
+  wherever one exists. A step with no such check is decided by the
+  owner's reading; say so;
 - **what the owner reads** at its gate: the rendered artifact
-  ({{ex.owner_reads}}), not only the diff.
+  ({{ex.owner_reads}}),
+  not only the diff.
 
 Suggest splitting or merging steps where that would make better PRs. In
 particular, merge consecutive steps that are decided by a command alone
@@ -126,6 +128,7 @@ they don't, say so.
 - If a step shows the proposal's goal cannot be met under its invariants
   ({{ex.unreachable_goal}}),
   stop and tell the owner before running further steps.
-- A step whose check needs a machine this one is not ({{ex.other_machine}})
+- A step whose check needs a machine this one is not
+  ({{ex.other_machine}})
   is handed to the owner with the command to run; it is not reported as
   passed.
