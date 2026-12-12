@@ -41,8 +41,8 @@ Two or three sentences: what is changed or sequenced, and why now.
 <!-- The result, stated so that it can be measured when the work is done,
 with today's value beside it:
 {{ex.plan_targets}}.
-A plan with no target cannot fail, so it cannot be reviewed. If the owner has
-not set one, ask; do not start steps without it. -->
+A plan with no target cannot fail, so it cannot be reviewed. If the
+owner has not set one, ask; do not start steps without it. -->
 
 | Measure | Today | Target | How it is measured |
 |---|---|---|---|
