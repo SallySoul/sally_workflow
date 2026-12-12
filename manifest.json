@@ -38,6 +38,8 @@
     "owner_reads": "a PDF and its build command, a results table, the public API",
     "unreachable_goal": "an editing step that cannot shorten, a new path that cannot match the reference",
     "topic": "example-topic",
-    "other_machine": "a cluster, a GPU"
+    "other_machine": "a cluster, a GPU",
+    "investigation_source": "the proposal or step that needs it",
+    "results_dir": ""
   }
 }

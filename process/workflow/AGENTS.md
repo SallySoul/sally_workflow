@@ -10,7 +10,8 @@ conventions and build); read both. Where they disagree, stop and ask.
 1. **Read before designing.** Before a non-trivial change, read
    `design_docs/README.md`, then the relevant ADRs and the component's
    `AGENTS.md` and `DESIGN.md`.
-2. **Design before code for anything architectural.** {{ex.architectural}}:
+2. **Design before code for anything architectural.**
+   {{ex.architectural}}:
    write or update a proposal from `design_docs/_template.md` (other
    kinds of proposal have their own templates; `workflow/design_docs.md`)
    and get agreement before implementing. Once accepted, `/implement-proposal

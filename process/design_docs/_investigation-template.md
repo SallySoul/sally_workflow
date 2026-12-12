@@ -17,9 +17,10 @@ design_docs/proposals/<name>-investigation.md. Delete these comments. -->
 - **Author(s):** {{owner}} (owner); drafted by Claude
 - **Created:** YYYY-MM-DD
 - **Last updated:** YYYY-MM-DD
-- **Related:** what this unblocks; the proposals, reports and results it
-  reads; the original request (a file in `prompts/`, or
-  "interview, YYYY-MM-DD")
+- **Related:**
+  {{ex.investigation_source}};
+  what this unblocks; the proposals, reports and results it reads; the
+  original request (a file in `prompts/`, or "interview, YYYY-MM-DD")
 
 ## Decisions
 
@@ -31,8 +32,9 @@ a decision until a row here says so. -->
 
 ## Question
 
-One paragraph: the question, who needs the answer (which proposals or
-steps), and what they cannot do without it.
+One paragraph: the question; who needs the answer, starting with
+{{ex.investigation_source}};
+and what they cannot do without it.
 
 ## Options
 
@@ -50,9 +52,12 @@ rule out is not yet a question. -->
 
 What was run or read, on which machine and revisions, with the commands
 or the program, so the findings can be reproduced. Throwaway code goes in
-`build/` or is quoted here; it is not added to the source tree. A
-measurement meant to be kept goes where the project keeps results
-(`AGENTS.md`, "Layout"), by its rules.
+`build/` or is quoted here; it is not added to the source tree.
+{{#ex.results_dir}}
+A measurement meant to be kept goes in
+`{{ex.results_dir}}`,
+by the rules in `AGENTS.md` ("Layout").
+{{/ex.results_dir}}
 
 ## Findings
 

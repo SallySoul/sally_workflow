@@ -25,7 +25,7 @@ this repository.
 | `process/workflow/README.md` | SALTAR `README.md` (the loop, kinds of proposal, inside a proposal, gates, commands, where things are); the `On Hold` sentence, the legacy-proposal note and the gate item "what could not run on this machine" from ernst `README.md`; the project's own paragraphs and rows removed; the `tools/workflow/` and `workflow.json` rows and "Checks" new |
 | `process/workflow/design_docs.md` | SALTAR `design_docs/README.md` (statuses, the Status-column rule, the choice of template, ADR naming); the `On Hold` status and the "Decision log" wording from ernst `design_docs/README.md`; the findings-report rule from SALTAR `design_docs/reports/README.md` ("Related work"); the "Reports" opening new |
 | `process/design_docs/_template.md` | SALTAR `design_docs/_template.md`; from ernst's copy: `On Hold`, the "Decision log" comment, "Give the commands and the tolerances", the owner reading a figure, table or rendered docs rather than only a diff, and "a check that could not run here and why" in Step notes |
-| `process/design_docs/_investigation-template.md` | SALTAR `design_docs/_investigation-template.md`; from ernst's copy: the Related line (with the original request), "which proposals or steps", "the work it unblocks", "a proposal's step", and the kept-measurement sentence (made generic: where the project keeps results) |
+| `process/design_docs/_investigation-template.md` | SALTAR `design_docs/_investigation-template.md`; from ernst's copy: the Related line (with the original request), "the work it unblocks", "a proposal's step", and the kept-measurement sentence (shown only when the `results_dir` slot is set); SALTAR's "the roadmap item" in Related and Question became the `investigation_source` slot |
 | `process/design_docs/_plan-template.md` | SALTAR `design_docs/_plan-template.md`; from ernst's copy: `On Hold`, "figure or table" at the gate, and "a check that could not run here and why" in Step notes |
 | `process/design_docs/_writing-template.md` | SALTAR `design_docs/_writing-template.md`; the step numbering by `tex/WORKFLOW.md` stage (no step 6; hand-over is step 7) from ernst's copy |
 | `process/design_docs/_related-work-template.md` | SALTAR `design_docs/_related-work-template.md`; the "Related" line, "states no result of ours", "we do or plan" and "GitHub or an allowed GitLab host" from ernst's copy |
@@ -38,8 +38,10 @@ stay SALTAR's.
 
 In every process file, project vocabulary became a placeholder
 (`{{name}}`, `{{owner}}`, `{{bib}}`, `{{check_command}}`) or an example
-slot with a neutral default (`manifest.json`, `examples`); the
-legacy-proposal sentences render only when `legacy_before` is set; the
+slot with a neutral default (`manifest.json`, `examples`; a slot whose
+default is empty marks optional text, `{{#ex.<slot>}}...{{/ex.<slot>}}`),
+placed at the start of its own line so that a long value keeps the lines
+around it readable; the legacy-proposal sentences render only when `legacy_before` is set; the
 managed-file line is new; and references to `AGENTS.md`, "Conventions"
 now name `workflow/AGENTS.md`, "Pull requests".
 
