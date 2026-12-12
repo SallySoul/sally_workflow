@@ -1,0 +1,78 @@
+# Origins
+
+Every file in this repository and where it came from (shared-workflow
+proposal, §6). "SALTAR" and "ernst" are the two projects the workflow was
+first written in; a path names the file at each one's `origin/main` on
+2026-12-12 (SALTAR `97fd59e`, ernst `78c678f`). "New" means written for
+this repository.
+
+## Repository files
+
+| File | Origin |
+|---|---|
+| `LICENSE` | New (MIT, created with the repository by the owner) |
+| `README.md` | New |
+| `AGENTS.md` | New |
+| `.gitignore` | New |
+| `manifest.json` | New |
+| `docs/ORIGINS.md` | New |
+
+## Process component (`process/`)
+
+| File | Origin |
+|---|---|
+| `process/workflow/AGENTS.md` | SALTAR `AGENTS.md`, "How to work here" and the PR and commit rules of "Conventions"; the `On Hold` status and the legacy-proposal sentence from ernst `AGENTS.md` ("How to work here", item 4); rule 7 (managed files) and the reports-index clause of rule 4 new |
+| `process/workflow/README.md` | SALTAR `README.md` (the loop, kinds of proposal, inside a proposal, gates, commands, where things are); the `On Hold` sentence and the legacy-proposal note from ernst `README.md`; the project's own paragraphs and rows removed; the `tools/workflow/` and `workflow.json` rows and "Checks" new |
+| `process/workflow/design_docs.md` | SALTAR `design_docs/README.md` (statuses, the Status-column rule, the choice of template, ADR naming); the `On Hold` status and the "Decision log" wording from ernst `design_docs/README.md`; the findings-report rule from SALTAR `design_docs/reports/README.md` ("Related work"); the "Reports" opening new |
+| `process/design_docs/_template.md` | SALTAR `design_docs/_template.md`; `On Hold` and the "Decision log" comment from ernst's copy |
+| `process/design_docs/_investigation-template.md` | SALTAR `design_docs/_investigation-template.md` |
+| `process/design_docs/_plan-template.md` | SALTAR `design_docs/_plan-template.md`; `On Hold` from ernst's copy |
+| `process/design_docs/_writing-template.md` | SALTAR `design_docs/_writing-template.md` |
+| `process/design_docs/_related-work-template.md` | SALTAR `design_docs/_related-work-template.md`; the "Related" line, "states no result of ours" and "we do or plan" from ernst's copy |
+| `process/.claude/skills/implement-proposal/SKILL.md` | SALTAR `.claude/skills/implement-proposal/SKILL.md`; the "Decision log" wording from ernst's copy |
+| `process/.claude/skills/tex-topic/SKILL.md` | SALTAR `.claude/skills/tex-topic/SKILL.md` |
+
+In every process file, project vocabulary became a placeholder
+(`{{name}}`, `{{owner}}`, `{{bib}}`, `{{check_command}}`) or an example
+slot with a neutral default (`manifest.json`, `examples`); the
+legacy-proposal sentences render only when `legacy_before` is set; the
+managed-file line is new; and references to `AGENTS.md`, "Conventions"
+now name `workflow/AGENTS.md`, "Pull requests".
+
+## Tools (`sync/`)
+
+| File | Origin |
+|---|---|
+| `sync/sync.py` | New |
+| `sync/ci.py` | New; its interface, job selection, logs, summary line and `--status` follow ernst `scripts/ci.sh`, without that script's jobs |
+| `sync/__init__.py`, `sync/helpers.py`, `sync/test_sync.py`, `sync/test_ci.py` | New |
+
+## Example project (`example/`)
+
+| File | Origin |
+|---|---|
+| `example/AGENTS.md`, `CLAUDE.md`, `README.md`, `.gitignore`, `workflow.json` | New (seeded files, written by hand) |
+| `example/design_docs/README.md`, `design_docs/reports/README.md`, `design_docs/architecture.md` | New (seeded files); their table headings follow SALTAR's and ernst's indexes |
+| `example/design_docs/{proposals,decisions,archive}/.gitkeep`, `example/prompts/.gitkeep` | New |
+| `example/src/__init__.py`, `src/greet.py`, `tests/__init__.py`, `tests/test_greet.py`, `scripts/greet.sh` | New (a stand-in for a project's code, so its CI jobs have something to run) |
+| `example/workflow.lock` | Sync output |
+| `example/workflow/*.md`, `design_docs/_*template.md`, `.claude/skills/*/SKILL.md`, `tools/workflow/sync.py`, `tools/workflow/ci.py` | Sync output, rendered from `process/` and `sync/` |
+
+## Private content
+
+Checked on 2026-12-12 over every file above (`git grep -i` for the
+projects' names, the owner's name, the lab, the grant, project
+vocabulary and report paths), and by the test
+`test_rendered_example_names_no_private_project` for `example/`:
+
+- No project name appears in any example; the example project is
+  `example`, owned by `example-owner`.
+- No template author line holds the owner's name: it is `{{owner}}`. The
+  owner's GitHub name appears once, in `LICENSE`, which the owner wrote.
+- No SALTAR grant vocabulary (grant, NSF, deliverables, aims, the
+  proposal report, the lab's papers) and no ernst project vocabulary
+  (crates, schemes, simulations, `results/`, the cluster).
+- No path under `design_docs/reports/` other than the index
+  `design_docs/reports/README.md`, which the Decisions table makes common,
+  and the generic `design_docs/reports/<topic>.md` of the related-work
+  template.

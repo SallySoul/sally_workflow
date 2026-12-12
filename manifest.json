@@ -1,0 +1,42 @@
+{
+  "components": {
+    "core": {
+      "always": true,
+      "files": [
+        { "src": "sync/sync.py", "dest": "tools/workflow/sync.py", "render": false },
+        { "src": "sync/ci.py", "dest": "tools/workflow/ci.py", "render": false }
+      ]
+    },
+    "process": {
+      "files": [
+        { "src": "process/workflow/AGENTS.md", "dest": "workflow/AGENTS.md" },
+        { "src": "process/workflow/README.md", "dest": "workflow/README.md" },
+        { "src": "process/workflow/design_docs.md", "dest": "workflow/design_docs.md" },
+        { "src": "process/design_docs/_template.md", "dest": "design_docs/_template.md" },
+        { "src": "process/design_docs/_investigation-template.md", "dest": "design_docs/_investigation-template.md" },
+        { "src": "process/design_docs/_plan-template.md", "dest": "design_docs/_plan-template.md" },
+        { "src": "process/design_docs/_writing-template.md", "dest": "design_docs/_writing-template.md" },
+        { "src": "process/design_docs/_related-work-template.md", "dest": "design_docs/_related-work-template.md" },
+        { "src": "process/.claude/skills/implement-proposal/SKILL.md", "dest": ".claude/skills/implement-proposal/SKILL.md" },
+        { "src": "process/.claude/skills/tex-topic/SKILL.md", "dest": ".claude/skills/tex-topic/SKILL.md" }
+      ]
+    }
+  },
+  "examples": {
+    "architectural": "Data structures, algorithms, the boundaries between components, public APIs",
+    "constraints": "hardware, problem sizes, interfaces, dependencies",
+    "goals": "\"the new path matches the reference to 1e-12\", \"the tool builds on Linux and macOS\"",
+    "performance": "Memory use, parallelism and scaling: what changes with problem size and core count.",
+    "validation": "Tests, a comparison with a reference implementation, benchmarks",
+    "plan_pass": "a refactoring, editing or migration pass",
+    "plan_targets": "\"no module outside the core uses the old API (today 14 uses)\", \"every milestone maps to a step\"",
+    "invariant_conflict": "\"change no public API\" with \"remove the old interface\"",
+    "design_kinds": "a component, an algorithm, a tool",
+    "parts": "a component, an algorithm, later work",
+    "audience": "a conference paper in the field",
+    "deciding_check": "a result against a stated tolerance, a build, a lint",
+    "owner_reads": "a PDF and its build command, a results table, the public API",
+    "unreachable_goal": "an editing step that cannot shorten, a new path that cannot match the reference",
+    "topic": "example-topic"
+  }
+}

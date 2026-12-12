@@ -1,0 +1,283 @@
+"""Tests of sync.py: rendering, --check and the refusal to overwrite."""
+
+import json
+import os
+import re
+import unittest
+
+from sync import helpers
+
+sync_mod = helpers.load_tool("sync")
+
+
+def load(path):
+    with open(path, encoding="utf-8") as f:
+        return json.load(f)
+
+
+def write(path, text):
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(text)
+
+
+class RenderExampleTest(unittest.TestCase):
+    def test_sync_renders_example_identically(self):
+        root = helpers.copy_example(self)
+        lock = load(os.path.join(root, "workflow.lock"))
+        for path in lock["files"]:
+            os.remove(os.path.join(root, path))
+        os.remove(os.path.join(root, "workflow.lock"))
+
+        code, out = helpers.sync(root, "--from", helpers.REPO)
+        self.assertEqual(code, 0, out)
+
+        want = helpers.tree(helpers.EXAMPLE)
+        got = helpers.tree(root)
+        self.assertEqual(sorted(got), sorted(want))
+        for path in want:
+            if path == "workflow.lock":
+                continue
+            self.assertEqual(got[path], want[path], path)
+        # The lock agrees too, apart from the source commit.
+        new = load(os.path.join(root, "workflow.lock"))
+        self.assertEqual(new["files"], lock["files"])
+        self.assertEqual(new["config"], lock["config"])
+
+    def test_sync_on_example_changes_nothing(self):
+        root = helpers.copy_example(self)
+        before = helpers.tree(root)
+        code, out = helpers.sync(root, "--from", helpers.REPO)
+        self.assertEqual(code, 0, out)
+        self.assertIn("0 written, 0 removed", out)
+        after = helpers.tree(root)
+        del before["workflow.lock"], after["workflow.lock"]
+        self.assertEqual(after, before)
+
+    def test_rendered_example_names_no_private_project(self):
+        private = re.compile(r"\b(saltar|ernst|russell|tealab|stencil_proposal|nsf|grant)\b", re.I)
+        for path, data in helpers.tree(helpers.EXAMPLE).items():
+            self.assertIsNone(private.search(data.decode("utf-8")), path)
+
+
+class CheckTest(unittest.TestCase):
+    def test_check_passes_on_example(self):
+        code, out = helpers.sync(helpers.EXAMPLE, "--check")
+        self.assertEqual(code, 0, out)
+        self.assertIn("12 managed file(s) match", out)
+
+    def test_check_fails_after_a_managed_file_is_edited(self):
+        root = helpers.copy_example(self)
+        with open(os.path.join(root, "workflow", "AGENTS.md"), "a") as f:
+            f.write("A local rule.\n")
+        code, out = helpers.sync(root, "--check")
+        self.assertEqual(code, 1, out)
+        self.assertIn("workflow/AGENTS.md: edited here", out)
+
+    def test_check_fails_when_a_managed_file_is_missing(self):
+        root = helpers.copy_example(self)
+        os.remove(os.path.join(root, ".claude", "skills", "tex-topic", "SKILL.md"))
+        code, out = helpers.sync(root, "--check")
+        self.assertEqual(code, 1, out)
+        self.assertIn("tex-topic/SKILL.md: missing", out)
+
+    def test_check_fails_when_rendering_settings_change(self):
+        root = helpers.copy_example(self)
+        cfg = load(os.path.join(root, "workflow.json"))
+        cfg["name"] = "other"
+        write(os.path.join(root, "workflow.json"), json.dumps(cfg))
+        code, out = helpers.sync(root, "--check")
+        self.assertEqual(code, 1, out)
+        self.assertIn("settings changed since the last sync", out)
+
+    def test_check_ignores_ci_jobs(self):
+        root = helpers.copy_example(self)
+        cfg = load(os.path.join(root, "workflow.json"))
+        cfg["ci"]["jobs"].append({"name": "extra", "paths": ["^x/"], "run": ["true"]})
+        write(os.path.join(root, "workflow.json"), json.dumps(cfg))
+        code, out = helpers.sync(root, "--check")
+        self.assertEqual(code, 0, out)
+
+    def test_check_ignores_unmanaged_files(self):
+        root = helpers.copy_example(self)
+        with open(os.path.join(root, "AGENTS.md"), "a") as f:
+            f.write("A project rule.\n")
+        code, out = helpers.sync(root, "--check")
+        self.assertEqual(code, 0, out)
+
+
+class RefuseTest(unittest.TestCase):
+    def test_sync_refuses_to_overwrite_a_local_edit(self):
+        root = helpers.copy_example(self)
+        path = os.path.join(root, "design_docs", "_template.md")
+        with open(path, "a") as f:
+            f.write("A local edit.\n")
+        before = helpers.tree(root)
+
+        code, out = helpers.sync(root, "--from", helpers.REPO)
+        self.assertEqual(code, 1, out)
+        self.assertIn("design_docs/_template.md: edited here", out)
+        self.assertIn("-A local edit.", out)  # the diff
+        self.assertIn("Nothing written", out)
+        self.assertEqual(helpers.tree(root), before)
+
+    def test_force_overwrites_the_local_edit(self):
+        root = helpers.copy_example(self)
+        path = os.path.join(root, "design_docs", "_template.md")
+        with open(path, "a") as f:
+            f.write("A local edit.\n")
+        code, out = helpers.sync(root, "--from", helpers.REPO, "--force")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(helpers.tree(root)["design_docs/_template.md"],
+                         helpers.tree(helpers.EXAMPLE)["design_docs/_template.md"])
+
+    def test_sync_refuses_to_overwrite_a_file_it_did_not_write(self):
+        root = helpers.copy_example(self)
+        os.remove(os.path.join(root, "workflow.lock"))
+        path = os.path.join(root, "workflow", "README.md")
+        write(path, "The project's own cheat sheet.\n")
+        code, out = helpers.sync(root, "--from", helpers.REPO)
+        self.assertEqual(code, 1, out)
+        self.assertIn("workflow/README.md: not written by sync", out)
+        with open(path) as f:
+            self.assertEqual(f.read(), "The project's own cheat sheet.\n")
+
+    def test_sync_never_touches_unmanaged_files(self):
+        root = helpers.copy_example(self)
+        lock = load(os.path.join(root, "workflow.lock"))
+        # Make every managed file stale (as if sally_workflow had changed),
+        # with the lock agreeing, so that sync rewrites all of them.
+        for path in lock["files"]:
+            full = os.path.join(root, path)
+            with open(full, "ab") as f:
+                f.write(b"stale\n")
+            with open(full, "rb") as f:
+                lock["files"][path] = sync_mod.sha256(f.read())
+        write(os.path.join(root, "workflow.lock"), json.dumps(lock))
+        write(os.path.join(root, "notes.txt"), "mine\n")
+        unmanaged = {p: d for p, d in helpers.tree(root).items()
+                     if p not in lock["files"] and p != "workflow.lock"}
+
+        code, out = helpers.sync(root, "--from", helpers.REPO)
+        self.assertEqual(code, 0, out)
+        self.assertIn("12 written", out)
+        after = helpers.tree(root)
+        for path, data in unmanaged.items():
+            self.assertEqual(after[path], data, path)
+
+    def test_sync_removes_a_file_no_longer_managed_only_if_unedited(self):
+        root = helpers.copy_example(self)
+        lock = load(os.path.join(root, "workflow.lock"))
+        for name, text in (("old.md", "old\n"), ("edited.md", "edited\n")):
+            write(os.path.join(root, "workflow", name), text)
+            lock["files"]["workflow/" + name] = sync_mod.sha256(b"old\n")
+        write(os.path.join(root, "workflow.lock"), json.dumps(lock))
+
+        code, out = helpers.sync(root, "--from", helpers.REPO)
+        self.assertEqual(code, 1, out)  # edited.md blocks the sync
+        self.assertTrue(os.path.exists(os.path.join(root, "workflow", "old.md")))
+        os.remove(os.path.join(root, "workflow", "edited.md"))
+        code, out = helpers.sync(root, "--from", helpers.REPO)
+        self.assertEqual(code, 0, out)
+        self.assertFalse(os.path.exists(os.path.join(root, "workflow", "old.md")))
+
+    def test_sync_from_a_url_at_a_revision(self):
+        # A clone of this repository's HEAD stands in for the URL.
+        code, head = helpers.run(["git", "rev-parse", "HEAD"], cwd=helpers.REPO)
+        if code != 0:
+            self.skipTest("not a git checkout")
+        code, _ = helpers.run(["git", "cat-file", "-e", "HEAD:manifest.json"], cwd=helpers.REPO)
+        if code != 0:
+            self.skipTest("HEAD has no manifest.json yet")
+        root = helpers.copy_example(self)
+        url = "file://" + helpers.REPO
+        code, out = helpers.sync(root, "--from", url, "--rev", head.strip(), "--force")
+        self.assertEqual(code, 0, out)
+        self.assertIn(head.strip(), out)
+        lock = load(os.path.join(root, "workflow.lock"))
+        self.assertEqual(lock["rev"], head.strip())
+
+
+class RenderTest(unittest.TestCase):
+    def setUp(self):
+        self.v = {"name": "proj", "legacy_before": "", "ex.slot": "an example"}
+
+    def test_placeholders(self):
+        self.assertEqual(sync_mod.render("{{name}}: {{ex.slot}}", self.v, "t"),
+                         "proj: an example")
+
+    def test_sections(self):
+        text = "a{{#legacy_before}} old{{/legacy_before}}{{^legacy_before}} new{{/legacy_before}}\n"
+        self.assertEqual(sync_mod.render(text, self.v, "t"), "a new\n")
+        self.v["legacy_before"] = "2026-01-01"
+        self.assertEqual(sync_mod.render(text, self.v, "t"), "a old\n")
+
+    def test_a_standalone_section_tag_takes_its_line(self):
+        text = "a\n{{#legacy_before}}\nold\n{{/legacy_before}}\nb\n"
+        self.assertEqual(sync_mod.render(text, self.v, "t"), "a\nb\n")
+        self.v["legacy_before"] = "x"
+        self.assertEqual(sync_mod.render(text, self.v, "t"), "a\nold\nb\n")
+
+    def test_unknown_placeholder_is_an_error(self):
+        with self.assertRaises(sync_mod.Error):
+            sync_mod.render("{{nmae}}", self.v, "t")
+        with self.assertRaises(sync_mod.Error):
+            sync_mod.render("{{#name}}x", self.v, "t")
+
+    def test_text_that_is_not_a_placeholder_is_kept(self):
+        text = "{{ name }} {{Name}} {x} \\cmd{{a}{b}}"
+        # Only lower-case identifiers are placeholders; `{{a}` is not closed.
+        self.assertEqual(sync_mod.render(text, self.v, "t"), text)
+
+    def test_legacy_sentences_render_only_with_legacy_before(self):
+        root = helpers.copy_example(self)
+        cfg = load(os.path.join(root, "workflow.json"))
+        cfg["legacy_before"] = "2026-12-11"
+        write(os.path.join(root, "workflow.json"), json.dumps(cfg))
+        code, out = helpers.sync(root, "--from", helpers.REPO)
+        self.assertEqual(code, 0, out)
+        with open(os.path.join(root, "workflow", "AGENTS.md")) as f:
+            self.assertIn("A proposal written before 2026-12-11", f.read())
+        for path, data in helpers.tree(helpers.EXAMPLE).items():
+            self.assertNotIn(b"Decision log", data, path)
+
+    def test_example_slots_take_project_text(self):
+        root = helpers.copy_example(self)
+        cfg = load(os.path.join(root, "workflow.json"))
+        cfg["examples"] = {"design_kinds": "a solver, a mesh"}
+        write(os.path.join(root, "workflow.json"), json.dumps(cfg))
+        code, out = helpers.sync(root, "--from", helpers.REPO)
+        self.assertEqual(code, 0, out)
+        with open(os.path.join(root, "workflow", "README.md")) as f:
+            self.assertIn("Something to build: a solver, a mesh", f.read())
+
+    def test_bad_settings_are_rejected(self):
+        for change in ({"examples": {"no_such_slot": "x"}},
+                       {"components": ["process", "nonesuch"]},
+                       {"legacy_before": "December"},
+                       {"unknown": 1}):
+            root = helpers.copy_example(self)
+            cfg = load(os.path.join(root, "workflow.json"))
+            cfg.update(change)
+            write(os.path.join(root, "workflow.json"), json.dumps(cfg))
+            code, out = helpers.sync(root, "--from", helpers.REPO)
+            self.assertEqual(code, 2, (change, out))
+
+    def test_manifest_paths_stay_inside_the_project(self):
+        for dest in ("../x", "/etc/x", "a/../../x", "workflow.json", "workflow.lock"):
+            with self.assertRaises(sync_mod.Error, msg=dest):
+                sync_mod.check_dest(dest)
+        sync_mod.check_dest("workflow/AGENTS.md")
+
+
+class ManifestTest(unittest.TestCase):
+    def test_every_managed_markdown_file_says_it_is_managed(self):
+        manifest = load(os.path.join(helpers.REPO, "manifest.json"))
+        for comp in manifest["components"].values():
+            for entry in comp["files"]:
+                with open(os.path.join(helpers.REPO, entry["src"]), encoding="utf-8") as f:
+                    head = f.read(2000)
+                self.assertIn("managed by sally_workflow", head.lower(), entry["src"])
+
+
+if __name__ == "__main__":
+    unittest.main()
