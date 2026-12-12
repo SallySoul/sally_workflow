@@ -25,11 +25,14 @@ section with what the project is, who owns it and what it values. See
 - `prompts/`: the owner's original requests; background context only.
 - `src/`, `tests/`: the code and its tests.
 - `scripts/`: helper scripts.
-- `tex/bib/example.bib`: the one bibliography. Entries are fetched with
-  `python3 tools/bibtool/bibtool.py add`, never written by hand;
-  `tex/bib/corrections.json` is the project's corrections table.
+- `tex/`: LaTeX publications; start at `tex/AGENTS.md`. The shards and
+  documents (`tex/shards/`, `tex/docs/`; today only the templates) are this
+  project's; so are `tex/bib/example.bib`, the one bibliography (entries
+  are fetched with `make -C tex bib-add`, never written by hand), and
+  `tex/bib/corrections.json`, its corrections table.
 - `workflow/`, `.claude/skills/`, `design_docs/_*template.md`,
-  `tools/workflow/`, `tools/bibtool/`, `tex/bib/workflow-plainnat.bst`:
+  `tools/workflow/`, `tools/bibtool/`, and in `tex/` the guides, the build
+  files, `preamble/` and `selftest/`, and `bib/workflow-plainnat.bst`:
   managed by sally_workflow (`workflow.lock` lists them); `workflow.json`
   holds this project's settings and CI jobs.
 

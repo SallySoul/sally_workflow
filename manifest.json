@@ -62,6 +62,42 @@
         { "src": "bibtool/fixtures/pmlr-v306-afshani26a.html", "dest": "tools/bibtool/fixtures/pmlr-v306-afshani26a.html", "render": false },
         { "src": "bibtool/workflow-plainnat.bst", "dest": "tex/bib/workflow-plainnat.bst", "render": false, "if": "bibtool.bst" }
       ]
+    },
+    "tex": {
+      "files": [
+        { "src": "tex/.chktexrc", "dest": "tex/.chktexrc", "render": false },
+        { "src": "tex/AGENTS.md", "dest": "tex/AGENTS.md" },
+        { "src": "tex/CLAUDE.md", "dest": "tex/CLAUDE.md", "render": false },
+        { "src": "tex/Makefile", "dest": "tex/Makefile" },
+        { "src": "tex/REFERENCES.md", "dest": "tex/REFERENCES.md" },
+        { "src": "tex/STYLE.md", "dest": "tex/STYLE.md" },
+        { "src": "tex/WORKFLOW.md", "dest": "tex/WORKFLOW.md" },
+        { "src": "tex/latexmkrc", "dest": "tex/latexmkrc" },
+        { "src": "tex/overfull.awk", "dest": "tex/overfull.awk" },
+        { "src": "tex/preamble/project.sty", "dest": "tex/preamble/{{name}}.sty" },
+        { "src": "tex/preamble/shard-driver.tex", "dest": "tex/preamble/shard-driver.tex" },
+        { "src": "tex/texlive-packages.txt", "dest": "tex/texlive-packages.txt" },
+        { "src": "tex/selftest/README.md", "dest": "tex/selftest/README.md" },
+        { "src": "tex/selftest/bib/bad-key.bib", "dest": "tex/selftest/bib/bad-key.bib", "render": false },
+        { "src": "tex/selftest/bib/duplicate-url.bib", "dest": "tex/selftest/bib/duplicate-url.bib", "render": false },
+        { "src": "tex/selftest/bib/no-source.bib", "dest": "tex/selftest/bib/no-source.bib", "render": false },
+        { "src": "tex/selftest/bib/unsorted.bib", "dest": "tex/selftest/bib/unsorted.bib", "render": false },
+        { "src": "tex/selftest/docs/duplicate-label/main.tex", "dest": "tex/selftest/docs/duplicate-label/main.tex" },
+        { "src": "tex/selftest/docs/figureplaceholder/main.tex", "dest": "tex/selftest/docs/figureplaceholder/main.tex" },
+        { "src": "tex/selftest/docs/overfull/main.tex", "dest": "tex/selftest/docs/overfull/main.tex" },
+        { "src": "tex/selftest/docs/shardref-missing-label/main.tex", "dest": "tex/selftest/docs/shardref-missing-label/main.tex" },
+        { "src": "tex/selftest/docs/shardref-placeholder/main.tex", "dest": "tex/selftest/docs/shardref-placeholder/main.tex" },
+        { "src": "tex/selftest/shards/chktex/long.tex", "dest": "tex/selftest/shards/chktex/long.tex", "render": false },
+        { "src": "tex/selftest/shards/duplicate-label/a.tex", "dest": "tex/selftest/shards/duplicate-label/a.tex", "render": false },
+        { "src": "tex/selftest/shards/duplicate-label/b.tex", "dest": "tex/selftest/shards/duplicate-label/b.tex", "render": false },
+        { "src": "tex/selftest/shards/no-shardtopic/long.tex", "dest": "tex/selftest/shards/no-shardtopic/long.tex", "render": false },
+        { "src": "tex/selftest/shards/overfull/long.tex", "dest": "tex/selftest/shards/overfull/long.tex", "render": false },
+        { "src": "tex/selftest/shards/shardref-missing-label/long.tex", "dest": "tex/selftest/shards/shardref-missing-label/long.tex", "render": false },
+        { "src": "tex/selftest/shards/shardref-target/long.tex", "dest": "tex/selftest/shards/shardref-target/long.tex", "render": false },
+        { "src": "tex/selftest/shards/undefined-cite/long.tex", "dest": "tex/selftest/shards/undefined-cite/long.tex" },
+        { "src": "tex/selftest/shards/undefined-ref/long.tex", "dest": "tex/selftest/shards/undefined-ref/long.tex", "render": false },
+        { "src": "tex/selftest/shards/usepackage/long.tex", "dest": "tex/selftest/shards/usepackage/long.tex", "render": false }
+      ]
     }
   },
   "examples": {
@@ -82,6 +118,11 @@
     "topic": "example-topic",
     "other_machine": "a cluster, a GPU",
     "investigation_source": "the proposal or step that needs it",
-    "results_dir": ""
+    "results_dir": "",
+    "caps_word": "`API\\@.`",
+    "two_names": "Smith and Jones",
+    "paren_word": "`(sub)domain`",
+    "figure_marks": "a point, an edge, a region or a boundary",
+    "moved_repository": ""
   }
 }

@@ -50,6 +50,9 @@ MANIFEST = "manifest.json"
 # Placeholders take the form {{name}}, {{ex.slot}}; {{#key}}...{{/key}}
 # renders its contents only if the key is set, {{^key}}...{{/key}} only
 # if it is not. A section tag alone on its line takes the line with it.
+# Only lower-case names are placeholders, and an unknown one is an error,
+# so LaTeX in a rendered file never changes silently: {{A}}, {{\x}}, {{ a }}
+# and {{}} pass through, and {{a}} stops the sync.
 TAG = re.compile(r"\{\{([#^/]?)([a-z_][a-z0-9_]*(?:\.[a-z_][a-z0-9_]*)?)\}\}")
 STANDALONE = re.compile(r"^[ \t]*(\{\{[#^/][a-z_][a-z0-9_.]*\}\})[ \t]*\n", re.M)
 
@@ -61,6 +64,10 @@ OPTIONAL = ("legacy_before", "examples", "ci", "bibtool")
 BIBTOOL = {"user_agent": str, "gitlab_hosts": list, "corrections": str, "bst": bool}
 RENDERING_BIBTOOL = ("bst",)
 DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+# The tex component names LaTeX macros after the project (\<name>@topic),
+# and its build finds the bibliography as tex/bib/<stem>.bib.
+TEX_NAME = re.compile(r"^[a-z]+$")
+TEX_BIB = re.compile(r"^tex/bib/([A-Za-z0-9_-]+)\.bib$")
 
 
 class Error(Exception):
@@ -119,7 +126,26 @@ def load_config(root):
     if not isinstance(ex, dict) or not all(isinstance(v, str) for v in ex.values()):
         raise Error("%s: examples must map slot names to text" % CONFIG)
     check_bibtool(config)
+    check_tex(config)
     return config
+
+
+def check_tex(config):
+    """What the tex component's files assume of the project."""
+    if "tex" not in config["components"]:
+        return
+    if "bibtool" not in config["components"]:
+        raise Error("%s: the tex component needs the bibtool component (its Makefile runs bibtool)" % CONFIG)
+    if not TEX_NAME.match(config["name"]):
+        raise Error(
+            "%s: with the tex component, name must be lower-case letters only "
+            "(it names LaTeX macros), not %r" % (CONFIG, config["name"])
+        )
+    if not TEX_BIB.match(config["bib"]):
+        raise Error(
+            "%s: with the tex component, bib must be tex/bib/<stem>.bib (the "
+            "build finds it there), not %r" % (CONFIG, config["bib"])
+        )
 
 
 def check_bibtool(config):
@@ -225,6 +251,12 @@ def values(config, defaults):
         examples[slot] = text
     v = {k: config[k] for k in ("name", "owner", "bib", "check_command")}
     v["legacy_before"] = config.get("legacy_before") or ""
+    # Derived values: the .bib's name without directory or extension (as
+    # \bibliography names it), and the bibliography style the tex files use.
+    v["bib_stem"] = os.path.splitext(os.path.basename(config["bib"]))[0]
+    bst = config.get("bibtool", {}).get("bst") is True
+    v["bibtool.bst"] = "true" if bst else ""
+    v["bib_style"] = "workflow-plainnat" if bst else "plainnat"
     for slot, text in examples.items():
         v["ex." + slot] = text
     return v
@@ -278,7 +310,8 @@ def render_all(source, config):
         if not comp.get("always") and name not in config["components"]:
             continue
         for entry in comp["files"]:
-            dest = entry["dest"]
+            # A destination may hold a placeholder: tex/preamble/{{name}}.sty.
+            dest = render(entry["dest"], v, MANIFEST)
             check_dest(dest)
             if "if" in entry and not setting(config, entry["if"]):
                 continue

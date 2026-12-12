@@ -26,8 +26,38 @@ class SelectTest(unittest.TestCase):
         return [j.name for j in ci.select(self.jobs, changed, **kw)]
 
     def test_jobs_come_from_workflow_json_after_the_common_ones(self):
-        self.assertEqual([j.name for j in self.jobs], ["workflow", "tests", "shell", "bibtool"])
+        self.assertEqual([j.name for j in self.jobs], ["workflow", "tex", "tests", "shell"])
         self.assertEqual(self.jobs[0].run, ["python3 tools/workflow/sync.py --check"])
+
+    def test_the_tex_component_brings_the_tex_job(self):
+        tex = self.jobs[1]
+        py = ci.SYSTEM_PYTHON if os.path.exists(ci.SYSTEM_PYTHON) else "python3"
+        self.assertEqual(tex.run, ["%s -m unittest discover tools/bibtool" % py,
+                                   "make -C tex check selftest",
+                                   "make -C tex arxiv-smoke"])
+        for path in ("tex/Makefile", "tex/shards/example/long.tex",
+                     "tools/bibtool/bibtool.py", "tex/bib/example.bib"):
+            self.assertTrue(tex.wants(path), path)
+        self.assertFalse(tex.wants("src/greet.py"))
+
+    def test_bibtool_without_tex_brings_the_bibtool_job(self):
+        cfg = {"bib": "refs/main.bib", "components": ["process", "bibtool"],
+               "bibtool": {"corrections": "refs/corrections.json"}}
+        jobs = ci.all_jobs(cfg, python="python3")
+        self.assertEqual([j.name for j in jobs], ["workflow", "bibtool"])
+        self.assertEqual(jobs[1].run[1], "python3 tools/bibtool/bibtool.py check")
+        for path in ("tools/bibtool/bibtool.py", "refs/main.bib", "refs/corrections.json"):
+            self.assertTrue(jobs[1].wants(path), path)
+        self.assertFalse(jobs[1].wants("refs/other.bib"))
+        self.assertEqual([j.name for j in ci.all_jobs({"components": ["process"]})], ["workflow"])
+
+    def test_a_project_job_named_like_a_common_job_must_go(self):
+        for name in ("tex", "workflow"):
+            cfg = example_config()
+            cfg["ci"]["jobs"].append({"name": name, "paths": ["^tex/"], "run": ["true"]})
+            with self.assertRaises(ci.Error) as e:
+                ci.all_jobs(cfg)
+            self.assertIn("delete the project's job of that name", str(e.exception))
 
     def test_no_change_runs_nothing(self):
         self.assertEqual(self.names([]), [])
@@ -43,17 +73,18 @@ class SelectTest(unittest.TestCase):
         self.assertEqual(self.names(["README.md"]), ["workflow"])
         self.assertEqual(self.names(["src/greet.py", "scripts/greet.sh"]),
                          ["workflow", "tests", "shell"])
-        self.assertEqual(self.names(["tools/bibtool/bibtool.py"]), ["workflow", "bibtool"])
-        self.assertEqual(self.names(["tex/bib/example.bib"]), ["workflow", "bibtool"])
+        self.assertEqual(self.names(["tools/bibtool/bibtool.py"]), ["workflow", "tex"])
+        self.assertEqual(self.names(["tex/bib/example.bib"]), ["workflow", "tex"])
+        self.assertEqual(self.names(["tex/STYLE.md"]), ["workflow", "tex"])
 
     def test_a_change_to_the_runner_or_its_config_runs_everything(self):
-        every = ["workflow", "tests", "shell", "bibtool"]
+        every = ["workflow", "tex", "tests", "shell"]
         self.assertEqual(self.names(["workflow.json"]), every)
         self.assertEqual(self.names(["tools/workflow/ci.py"]), every)
         self.assertEqual(self.names(["tools/workflow/sync.py"]), ["workflow", "tests"])
 
     def test_all_and_named(self):
-        self.assertEqual(self.names([], run_all=True), ["workflow", "tests", "shell", "bibtool"])
+        self.assertEqual(self.names([], run_all=True), ["workflow", "tex", "tests", "shell"])
         self.assertEqual(self.names(["src/greet.py"], named=["shell"]), ["shell"])
         with self.assertRaises(ci.Error):
             self.names([], named=["nonesuch"])
@@ -99,14 +130,22 @@ class RunTest(unittest.TestCase):
                            + list(args), cwd=kw.get("cwd", root), env=kw.get("env"))
 
     def test_all_passes_in_a_copy_of_example(self):
+        # The real tex build: TeX Live 2025, as tex/Makefile requires.
+        if helpers.texlive_year() != "2025":
+            self.skipTest("needs TeX Live 2025's pdflatex on PATH")
         root = self.repo()
         code, out = self.ci(root, "--all")
         self.assertEqual(code, 0, out)
         last = out.strip().splitlines()[-1]
         self.assertRegex(last, r"^Local CI passed at [0-9a-f]{9} \(\S+ \S+\): "
-                               r"workflow \(\d+ s\), tests \(\d+ s\), shell \(\d+ s\), "
-                               r"bibtool \(\d+ s\)\.$")
-        for job in ("workflow", "tests", "shell", "bibtool"):
+                               r"workflow \(\d+ s\), tex \(\d+ s\), tests \(\d+ s\), "
+                               r"shell \(\d+ s\)\.$")
+        with open(os.path.join(root, "build", "ci", "tex.log")) as f:
+            log = f.read()
+        self.assertIn("tex: all checks passed (2 shard files, 2 documents)", log)
+        self.assertIn("tex: selftest passed", log)
+        self.assertIn("ok   arxiv example-acm", log)
+        for job in ("workflow", "tex", "tests", "shell"):
             self.assertTrue(os.path.exists(os.path.join(root, "build", "ci", job + ".log")))
         self.assertNotIn("changed the working tree", out)
         self.assertRegex(out, r"(?m)^workflow +pass ")
@@ -121,7 +160,7 @@ class RunTest(unittest.TestCase):
             with open(path, "w") as f:
                 json.dump(cfg, f)
         root = self.repo(edit)
-        code, out = self.ci(root, "--all")
+        code, out = self.ci(root, "--all", env=helpers.stub_make_env(self))
         self.assertEqual(code, 1, out)
         self.assertRegex(out, r"(?m)^broken +FAIL ")
         self.assertIn("    about to fail", out)  # the end of the log
@@ -164,7 +203,8 @@ class RunTest(unittest.TestCase):
 
     def test_runs_from_a_subdirectory_of_the_project(self):
         root = self.repo()
-        code, out = self.ci(root, "--all", cwd=os.path.join(root, "src"))
+        code, out = self.ci(root, "--all", cwd=os.path.join(root, "src"),
+                            env=helpers.stub_make_env(self))
         self.assertEqual(code, 0, out)
 
     def pushed(self):
@@ -223,13 +263,13 @@ class SubdirectoryTest(unittest.TestCase):
         git(self.repo, "branch", "base")
         self.project = os.path.join(self.repo, "example")
 
-    def ci(self, *args):
+    def ci(self, *args, **kw):
         # The command of example/README.md, run in example/.
         return helpers.run([sys.executable, "tools/workflow/ci.py"] + list(args),
-                           cwd=self.project)
+                           cwd=self.project, env=kw.get("env"))
 
     def test_all_in_place(self):
-        code, out = self.ci("--all")
+        code, out = self.ci("--all", env=helpers.stub_make_env(self))
         self.assertEqual(code, 0, out)
         self.assertIn("Local CI passed", out.strip().splitlines()[-1])
         self.assertTrue(os.path.exists(os.path.join(self.project, "build", "ci", "tests.log")))

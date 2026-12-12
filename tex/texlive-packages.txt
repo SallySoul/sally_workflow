@@ -1,0 +1,55 @@
+# Managed by sally_workflow (https://github.com/SallySoul/sally_workflow): do not edit it here; change it there and run tools/workflow/sync.py.
+# TeX Live 2025 packages the build needs, for a hosted CI or a machine that
+# installs only these (for example through zauguin/install-texlive's
+# package_file): whitespace-separated names, `#` starts a comment. tlmgr
+# resolves no dependencies between ordinary packages, so every package a
+# document reads must be listed here, directly or through a scheme. A
+# missing one fails such a CI with "File `<name>.sty' not found" (or a
+# missing font or map).
+#
+# Adding a package to preamble/{{name}}.sty, preamble/local.sty or a
+# document: add its TeX Live package here, in sally_workflow (this list is
+# managed), in the right group, sorted (`tlmgr info --list <file>` or
+# `tlmgr search --global --file <file>` names it).
+
+# Base: LaTeX, pdfTeX, BibTeX, amsmath, hyperref, graphics, natbib's
+# dependencies, Latin Modern and Computer Modern fonts.
+scheme-basic
+
+# Build and lint tools (the Makefile and latexmkrc).
+chktex
+latexmk
+latexpand    # make arxiv-smoke
+
+# preamble/{{name}}.sty and the article documents.
+booktabs
+siunitx
+xcolor
+
+# acmart and what it loads (classes, packages, fonts).
+acmart
+caption
+cmap
+comment
+environ
+everyshi
+float
+fontaxes
+fontname
+hyperxmp
+ifmtarg
+inconsolata
+kastrup
+libertine
+microtype
+mmap
+mweights
+ncctools
+newtx
+preprint
+totpages
+translations
+trimspaces
+upquote
+xkeyval
+xstring
