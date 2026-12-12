@@ -167,10 +167,9 @@ One file, `bib/example.bib`, used through natbib + BibTeX: cite with
 `\citet{key}` / `\citep{key}`. The shard driver and every document end
 with `\bibliography{example}` (style `workflow-plainnat`, or
 `ACM-Reference-Format` under `acmart`).
-`bib/workflow-plainnat.bst` is
-`plainnat` changed to keep titles' case, print no URL beside a DOI, and say
-"pages" for an en-dash range; sync writes it because `workflow.json` sets
-`bibtool.bst`.
+`bib/workflow-plainnat.bst` is `plainnat` changed to keep titles' case,
+print no URL beside a DOI, and say "pages" for an en-dash range; sync
+writes it because `workflow.json` sets `bibtool.bst`.
 
 **Never write a bibliography entry from memory.** Add one only with
 

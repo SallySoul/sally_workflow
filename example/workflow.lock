@@ -9,12 +9,12 @@
     "design_docs/_template.md": "sha256:e1476277102a5dc0a49f49c175097e5d47aee858d4b4450a3698b9b9bccf2ba9",
     "design_docs/_writing-template.md": "sha256:694526007e490813b8a97cc6da129da35e6098d02700d312c676ba0621a1c3ea",
     "tex/.chktexrc": "sha256:9bd0c9619acc366ed1a83edb9df315ad2bffd7f0ee7f36f41c42fad80c58e966",
-    "tex/AGENTS.md": "sha256:fbf0f6798e2f28b40f2371c418cc766688f336022f498f33912693d2a462e439",
+    "tex/AGENTS.md": "sha256:9d877037cb5ac7bd60cece48a3418d93e0579424bef19d6121d54102046f9019",
     "tex/CLAUDE.md": "sha256:e3989d2772dbcd2329b5f38bf98e49710271c0d096d5798d79bca70b9b940616",
     "tex/Makefile": "sha256:9d3860a974ece7011de02f086c44f163c2cafc245b506cee2da5c1f06bfa938d",
     "tex/REFERENCES.md": "sha256:3fed37eae8c73fa71f27179f7d64e288da579dc86324896c80e439ea7fa25e88",
     "tex/STYLE.md": "sha256:09047c1318a088e4c596aa2e03560afc579532d786733e10d047a11ad36c4642",
-    "tex/WORKFLOW.md": "sha256:38706671f189bd857240149ce452ecd4a9a73fcd1d30ee380be0f03e3830f77a",
+    "tex/WORKFLOW.md": "sha256:60b6ae8af75fbb8b83d9d0f7eefb90b2374ee674faa120c934a6f6218a1c068b",
     "tex/bib/workflow-plainnat.bst": "sha256:d63f709d6438a3c2409c57f21a78c36d0a25d9b1376c9358ed831186637916f4",
     "tex/latexmkrc": "sha256:c10b8b937ad618f6bcd152ba34388f6c4495497278efa8c0dd029b5efc82acc6",
     "tex/overfull.awk": "sha256:8ca27696193bae78978fc5172a7857d92756db8f38ee5091cb25cc4af4721fe8",
@@ -84,5 +84,5 @@
     "workflow/README.md": "sha256:592bed97ddbd4cb7ef01cf8883b29dad978e57e14250feb3dc2e51b05c36bbec",
     "workflow/design_docs.md": "sha256:52ae5f6eaf1bc4b1607a77a58f26e2d3383297f620e0cf7b9aca3cddd7d0ab8b"
   },
-  "rev": "19740bf4af3c411d80954363f9a8c63a81bc28fd"
+  "rev": "19faaee41b6194783dd7ebfab9a163a176d285e2"
 }
