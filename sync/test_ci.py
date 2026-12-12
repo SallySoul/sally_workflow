@@ -167,7 +167,9 @@ class RunTest(unittest.TestCase):
         with open(os.path.join(bundle, "main.log"), errors="replace") as f:
             self.assertIn("example-local.sty", f.read())
         os.remove(os.path.join(tex, "preamble", "example-local.sty"))
-        code, out = helpers.run(["make", "-C", tex, "check-shard", "SHARD=example/long"])
+        # A fresh build directory: deleting a file leaves make's targets current.
+        code, out = helpers.run(["make", "-C", tex, "check-shard", "SHARD=example/long",
+                                 "BUILD=" + os.path.join(root, "build", "without-local")])
         self.assertNotEqual(code, 0, out)
         self.assertIn("Undefined control sequence", out)
 
