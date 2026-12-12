@@ -9,16 +9,16 @@
     "design_docs/_template.md": "sha256:e1476277102a5dc0a49f49c175097e5d47aee858d4b4450a3698b9b9bccf2ba9",
     "design_docs/_writing-template.md": "sha256:694526007e490813b8a97cc6da129da35e6098d02700d312c676ba0621a1c3ea",
     "tex/.chktexrc": "sha256:9bd0c9619acc366ed1a83edb9df315ad2bffd7f0ee7f36f41c42fad80c58e966",
-    "tex/AGENTS.md": "sha256:9d877037cb5ac7bd60cece48a3418d93e0579424bef19d6121d54102046f9019",
+    "tex/AGENTS.md": "sha256:705cead2d77c9e63bf14b4941973ae547ba471e9f87cae9745b32076acc0fc33",
     "tex/CLAUDE.md": "sha256:e3989d2772dbcd2329b5f38bf98e49710271c0d096d5798d79bca70b9b940616",
-    "tex/Makefile": "sha256:9d3860a974ece7011de02f086c44f163c2cafc245b506cee2da5c1f06bfa938d",
+    "tex/Makefile": "sha256:2acbc8aa809cb35d7c18d26fdfe91d5348d6de2278e7faa46a75291465512fde",
     "tex/REFERENCES.md": "sha256:3fed37eae8c73fa71f27179f7d64e288da579dc86324896c80e439ea7fa25e88",
-    "tex/STYLE.md": "sha256:09047c1318a088e4c596aa2e03560afc579532d786733e10d047a11ad36c4642",
+    "tex/STYLE.md": "sha256:bf6d7156b190275d0df6ce703d52b4f612e1bba5f4f1ceba3ded9efbeda88535",
     "tex/WORKFLOW.md": "sha256:60b6ae8af75fbb8b83d9d0f7eefb90b2374ee674faa120c934a6f6218a1c068b",
     "tex/bib/workflow-plainnat.bst": "sha256:d63f709d6438a3c2409c57f21a78c36d0a25d9b1376c9358ed831186637916f4",
     "tex/latexmkrc": "sha256:c10b8b937ad618f6bcd152ba34388f6c4495497278efa8c0dd029b5efc82acc6",
     "tex/overfull.awk": "sha256:8ca27696193bae78978fc5172a7857d92756db8f38ee5091cb25cc4af4721fe8",
-    "tex/preamble/example.sty": "sha256:04d0fd8096aa85c962f3d76730e75d6f6886fddfdf2dde1d4a505b567bc03040",
+    "tex/preamble/example.sty": "sha256:de840b8393d2b7683a083fb84b2c9405083bc3639e8ccec92bee3c8c6c5300d0",
     "tex/preamble/shard-driver.tex": "sha256:044f29782876274a59bcb573097f424c94ac0dcc005e1f40cb095398f35436ba",
     "tex/selftest/README.md": "sha256:5fc6db7d21e107401ca87f99db71b3f7b2b8847fdadaeddd5883d52b77a356bd",
     "tex/selftest/bib/bad-key.bib": "sha256:4b9767cb015d52c44f127d975a2dd61dd0fe6d39c1507537a9f7f7e9f58f0983",
@@ -40,7 +40,7 @@
     "tex/selftest/shards/undefined-cite/long.tex": "sha256:c3ed8b5aa20d7e76ecefa7c36626cd9275037c5cfb0e2e75acc248873468d3da",
     "tex/selftest/shards/undefined-ref/long.tex": "sha256:940c80f21a2666b73c977953c21b6d32b0c24e61be3d3b71661847794a01bd6e",
     "tex/selftest/shards/usepackage/long.tex": "sha256:34ecee6cfa9e4ce22eae3aa3354cc7ec4f7444ca23d5b98eab8901bc434bce15",
-    "tex/texlive-packages.txt": "sha256:e2b491ae15b1f615162526338c88cabd5b1c9006bb2e497172a054a3e0b8a209",
+    "tex/texlive-packages.txt": "sha256:2f130704d9c2d8b832e3d15219f0a970798943d2a5185c570ba30fe3df67bcbc",
     "tools/bibtool/bibtool.py": "sha256:93e0358e8b21114aa34590ee8defdfc0e2d59005e09c9e0e5539a9c6d5560f6a",
     "tools/bibtool/fixtures/arxiv-0901.4107.bib": "sha256:9326c3c7d6bd6313ba8210e1a2ab0a0bd15cb440060f24632488d30edc40d404",
     "tools/bibtool/fixtures/cff-citation-file-format.cff": "sha256:36dc026ba1177d43148c912397e5c4b1f6b543bc8f17263f858451de6f34ddd7",
@@ -84,5 +84,5 @@
     "workflow/README.md": "sha256:592bed97ddbd4cb7ef01cf8883b29dad978e57e14250feb3dc2e51b05c36bbec",
     "workflow/design_docs.md": "sha256:52ae5f6eaf1bc4b1607a77a58f26e2d3383297f620e0cf7b9aca3cddd7d0ab8b"
   },
-  "rev": "19faaee41b6194783dd7ebfab9a163a176d285e2"
+  "rev": "71dfd442acd18ded95cbeb32f366983458568da3"
 }

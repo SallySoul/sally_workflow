@@ -3,7 +3,7 @@
 
 Rules for all prose in shards and documents. This is a trial: revise it as
 real writing shows what helps. The project's own terms and notation, if it
-has settled any, are in `tex/STYLE-project.md` (§6).
+has settled any, are in `tex/STYLE-project.md`, which extends §6 below.
 
 ## 1. Defaults
 
@@ -79,11 +79,9 @@ does.
 
 ## 8. chktex idioms
 
-- `\@.` after an all-caps word that ends a sentence
-  (`API\@.`, `3D\@.`).
+- `\@.` after an all-caps word that ends a sentence, as in
+  `API\@.` or `3D\@.`.
 - A `\label` on the same line as its `\section` or `\subsection`.
-- No `--` between names: write
-  "Smith and Jones".
-- No word directly after `)`: rewrite
-  `(sub)domain`.
+- No `--` between names; write them with "and": "Smith and Jones".
+- No word directly after `)`; rewrite words such as `(sub)domain`.
 - To silence one line, `% chktex N` with a reason (AGENTS.md).

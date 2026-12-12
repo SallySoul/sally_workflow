@@ -43,8 +43,7 @@
 # selftest keeps its fixtures' builds apart (see the selftest section).
 
 # The TeX Live release we build against. Moving to a new year: change this
-# line (in sally_workflow) and the TeX Live version of any hosted CI, then
-# run `make check`.
+# line (in sally_workflow), then run `make check`.
 TEXLIVE_YEAR := 2025
 
 # Output lives at the repo root, outside tex/ and outside Cargo's target/.
@@ -147,7 +146,7 @@ texlive-version:
 	@if [ "$(TEXLIVE_FOUND)" != "$(TEXLIVE_YEAR)" ]; then \
 	  echo "error: pdflatex is from TeX Live $(TEXLIVE_FOUND), but this project pins TeX Live $(TEXLIVE_YEAR)." >&2; \
 	  echo "       Put TeX Live $(TEXLIVE_YEAR)'s bin directory first on PATH, or change TEXLIVE_YEAR" >&2; \
-	  echo "       in tex/Makefile (in sally_workflow; and any hosted CI) and run a full 'make check'." >&2; \
+	  echo "       in tex/Makefile (in sally_workflow) and run a full 'make check'." >&2; \
 	  exit 1; \
 	fi
 
@@ -317,8 +316,9 @@ all-shards: texlive-version
 #      build/tex/arxiv-smoke/<document>/ (every \input inlined, the .bbl in
 #      place of \bibliography, comments removed); --fatal makes a missing
 #      \input file an error;
-#   3. copies in what the flat file still reads: the preamble's .sty files
-#      (arXiv accepts them next to main.tex) and every graphics file
+#   3. copies in what the flat file still reads: the preamble's .sty files,
+#      example.sty and the project's example-local.sty if it has one
+#      (arXiv accepts them next to main.tex), and every graphics file
 #      latexpand reports; a graphics path outside tex/ (absolute or ../)
 #      fails, since a bundle must hold it in its own tree;
 #   4. compiles it there with plain pdflatex, as arXiv does: no latexmk, no
