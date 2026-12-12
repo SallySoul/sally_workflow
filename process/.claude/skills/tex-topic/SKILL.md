@@ -16,7 +16,10 @@ authors Z)`. Treat it as the request file would be treated.
 
 ## 1. Read
 
-Always: `tex/WORKFLOW.md`, `tex/AGENTS.md`, `tex/STYLE.md`, and the topic's
+Always: `tex/WORKFLOW.md`, `tex/AGENTS.md`, `tex/STYLE.md`, the project's
+companions `tex/WORKFLOW-project.md` and `tex/STYLE-project.md` if they
+exist (its figure vocabulary, open items, terms and any reading it adds),
+and the topic's
 proposal `design_docs/proposals/<topic>-writing.md` if it exists. For
 `refs`, also `tex/REFERENCES.md`. For `scope`, also the owner's request
 (the text after the stage, or a file in `prompts/`), the template for the

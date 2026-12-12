@@ -71,7 +71,7 @@ class CheckTest(unittest.TestCase):
     def test_check_passes_on_example(self):
         code, out = helpers.sync(helpers.EXAMPLE, "--check")
         self.assertEqual(code, 0, out)
-        self.assertIn("50 managed file(s) match", out)
+        self.assertIn("82 managed file(s) match", out)  # 50 + the tex component's 32
 
     def test_check_fails_after_a_managed_file_is_edited(self):
         root = helpers.copy_example(self)
@@ -180,7 +180,7 @@ class RefuseTest(unittest.TestCase):
 
         code, out = helpers.sync(root, "--from", helpers.REPO)
         self.assertEqual(code, 0, out)
-        self.assertIn("50 written", out)
+        self.assertIn("%d written" % len(lock["files"]), out)
         after = helpers.tree(root)
         for path, data in unmanaged.items():
             self.assertEqual(after[path], data, path)
@@ -412,7 +412,8 @@ class BibtoolComponentTest(unittest.TestCase):
         cfg["bibtool"]["bst"] = False
         code, out = self.resync(root, cfg)
         self.assertEqual(code, 0, out)
-        self.assertIn("0 written, 1 removed", out)
+        # The tex files name the style, so they change too (TexComponentTest).
+        self.assertRegex(out, r"\d+ written, 1 removed")
         self.assertFalse(os.path.exists(bst))
         del cfg["bibtool"]["bst"]
         code, out = self.resync(root, cfg)
@@ -450,6 +451,149 @@ class BibtoolComponentTest(unittest.TestCase):
         for name in ("bibtool.corrections", "name", "examples.topic"):
             with self.assertRaises(sync_mod.Error, msg=name):
                 sync_mod.setting({}, name)
+
+
+class TexComponentTest(unittest.TestCase):
+    def setUp(self):
+        self.manifest = load(os.path.join(helpers.REPO, "manifest.json"))
+        self.entries = self.manifest["components"]["tex"]["files"]
+
+    def config(self, **change):
+        cfg = load(os.path.join(helpers.EXAMPLE, "workflow.json"))
+        cfg.update(change)
+        return cfg
+
+    def render(self, cfg):
+        return sync_mod.render_all(helpers.REPO, cfg)[0]
+
+    def test_the_sty_takes_the_project_name(self):
+        files = self.render(self.config(name="proj", bib="tex/bib/refs.bib"))
+        self.assertIn("tex/preamble/proj.sty", files)
+        self.assertNotIn("tex/preamble/example.sty", files)
+        sty = files["tex/preamble/proj.sty"].decode("utf-8")
+        self.assertIn("\\ProvidesPackage{proj}", sty)
+        self.assertIn("\\newcommand\\proj@topic[1]", sty)
+        self.assertIn("\\IfFileExists{proj-local.sty}{\\RequirePackage{proj-local}}{}", sty)
+        driver = files["tex/preamble/shard-driver.tex"].decode("utf-8")
+        self.assertIn("\\usepackage{proj}\n", driver)
+        self.assertIn("\\bibliography{refs}\n", driver)
+        self.assertIn("BIB     := bib/refs.bib\n", files["tex/Makefile"].decode("utf-8"))
+
+    def test_the_bibliography_style_follows_bst(self):
+        cfg = self.config()
+        files = self.render(cfg)
+        self.assertIn(b"\\bibliographystyle{workflow-plainnat}",
+                      files["tex/preamble/shard-driver.tex"])
+        self.assertIn(b"`bib/workflow-plainnat.bst` is `plainnat`", files["tex/AGENTS.md"])
+        cfg["bibtool"]["bst"] = False
+        files = self.render(cfg)
+        self.assertIn(b"\\bibliographystyle{plainnat}", files["tex/preamble/shard-driver.tex"])
+        self.assertIn(b"'\\bibliographystyle{plainnat}'", files["tex/Makefile"])
+        self.assertNotIn(b"workflow-plainnat.bst` is", files["tex/AGENTS.md"])
+        self.assertIn(b"gives\n`workflow-plainnat`", files["tex/AGENTS.md"])
+        self.assertNotIn("tex/bib/workflow-plainnat.bst", files)
+
+    def test_tex_settings_are_checked(self):
+        for change in ({"components": ["process", "tex"], "bibtool": None},  # without bibtool
+                       {"name": "my-project"}, {"name": "proj2"},    # LaTeX macro names
+                       {"bib": "refs/example.bib"}, {"bib": "tex/bib/sub/example.bib"}):
+            root = helpers.copy_example(self)
+            cfg = load(os.path.join(root, "workflow.json"))
+            cfg.update(change)
+            cfg = {k: v for k, v in cfg.items() if v is not None}
+            write(os.path.join(root, "workflow.json"), json.dumps(cfg))
+            code, out = helpers.sync(root, "--from", helpers.REPO)
+            self.assertEqual(code, 2, (change, out))
+            self.assertIn("tex component", out, change)
+
+    def test_latex_braces_are_never_substituted_silently(self):
+        v = sync_mod.values(self.config(), self.manifest["examples"])
+        latex = "\\def\\x{{A}}\\def\\y{{\\z}}\\def\\w{{ a }}\\def\\v{{}}\\def\\u{{1}}"
+        self.assertEqual(sync_mod.render(latex + "\\usepackage{{{name}}}", v, "t"),
+                         latex + "\\usepackage{example}")
+        # A lower-case word in double braces would be a placeholder: an unknown
+        # one stops the sync rather than being filled or dropped.
+        with self.assertRaises(sync_mod.Error):
+            sync_mod.render("\\def\\x{{a}}", v, "t")
+
+    def test_rendered_files_are_their_source_with_placeholders_filled(self):
+        # LaTeX, Make, awk and Perl files hold only these placeholders and no
+        # sections, so the rendered file is the source with each replaced, and
+        # nothing else changed. Files with render false hold none at all.
+        simple = {"name": "example", "bib_stem": "example", "bib_style": "workflow-plainnat"}
+        files = self.render(self.config())
+        for entry in self.entries:
+            with open(os.path.join(helpers.REPO, entry["src"]), encoding="utf-8") as f:
+                src = f.read()
+            tags = set(m.group(0) for m in sync_mod.TAG.finditer(src))
+            if entry.get("render", True) is False:
+                self.assertEqual(tags, set(), entry["src"])
+                continue
+            self.assertTrue(tags, entry["src"] + ": no placeholder; use render false")
+            if entry["src"].endswith(".md"):
+                continue
+            self.assertLessEqual(tags, set("{{%s}}" % k for k in simple), entry["src"])
+            want = src
+            for k, val in simple.items():
+                want = want.replace("{{%s}}" % k, val)
+            dest = sync_mod.render(entry["dest"], {"name": "example"}, "t")
+            self.assertEqual(files[dest].decode("utf-8"), want, entry["src"])
+
+    GUIDES = ("AGENTS.md", "STYLE.md", "WORKFLOW.md", "REFERENCES.md")
+
+    def guides(self, files):
+        return {g: files["tex/" + g].decode("utf-8") for g in self.GUIDES}
+
+    def test_the_guides_read_without_companions(self):
+        # The guides are the same text whether or not a project has seeded
+        # its companions, so each names them as optional and leaves no
+        # placeholder or empty slot.
+        guides = self.guides(self.render(self.config()))
+        for name, text in guides.items():
+            self.assertNotIn("{{", text, name)
+            self.assertNotIn("()", text, name)
+        self.assertIn("`tex/STYLE-project.md` when it has one", guides["STYLE.md"])
+        self.assertIn("`tex/WORKFLOW-project.md` when it has one", guides["WORKFLOW.md"])
+        self.assertIn("`STYLE-project.md`, `WORKFLOW-project.md`, if present", guides["AGENTS.md"])
+        self.assertIn("`preamble/example-local.sty`, if\n  present", guides["AGENTS.md"])
+        self.assertIn("`texlive-packages-project.txt`, if present", guides["AGENTS.md"])
+        sty = self.render(self.config())["tex/preamble/example.sty"].decode("utf-8")
+        self.assertIn("\\IfFileExists{example-local.sty}", sty)
+
+    def test_the_guides_point_to_the_companions(self):
+        # example/ seeds each companion the guides name, at the path they
+        # give, and sync's output names them all.
+        tex = os.path.join(helpers.EXAMPLE, "tex")
+        files = self.render(self.config())
+        guides = self.guides(files)
+        for path, guide in (("STYLE-project.md", "STYLE.md"),
+                            ("WORKFLOW-project.md", "WORKFLOW.md"),
+                            ("preamble/example-local.sty", "AGENTS.md"),
+                            ("texlive-packages-project.txt", "AGENTS.md")):
+            self.assertIn(path, guides[guide], path)
+            self.assertNotIn("tex/" + path, files, "a companion is never managed: " + path)
+        for path in ("STYLE-project.md", "WORKFLOW-project.md", "preamble/example-local.sty"):
+            self.assertTrue(os.path.exists(os.path.join(tex, path)), path)
+        with open(os.path.join(tex, "preamble", "example-local.sty")) as f:
+            self.assertIn("\\newcommand{\\orient}", f.read())
+        with open(os.path.join(tex, "shards", "example", "long.tex")) as f:
+            self.assertIn("\\orient(a, b, c)", f.read())
+        self.assertIn("texlive-packages-project.txt",
+                      files["tex/texlive-packages.txt"].decode("utf-8"))
+
+    def test_the_moved_repository_slot_takes_a_bare_example(self):
+        cfg = self.config()
+        cfg["examples"] = {"moved_repository": "`{Old}`, now at `github.com/x/y`",
+                           "two_names": "Bowyer and Watson"}
+        files = self.render(cfg)
+        refs = files["tex/REFERENCES.md"].decode("utf-8")
+        self.assertIn("  carries its history (for example,\n"
+                      "  `{Old}`, now at `github.com/x/y`).\n"
+                      "  Without a `CITATION.cff`", refs)
+        self.assertIn('"Bowyer and Watson"', files["tex/STYLE.md"].decode("utf-8"))
+        default = self.render(self.config())["tex/REFERENCES.md"].decode("utf-8")
+        self.assertIn("  carries its history.\n  Without a `CITATION.cff`", default)
+        self.assertNotIn("history (for example", default)
 
 
 class ManifestTest(unittest.TestCase):

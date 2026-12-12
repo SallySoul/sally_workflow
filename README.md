@@ -3,9 +3,9 @@
 A shared research workflow, vendored into each project by a sync
 command: proposals with gated implementation steps, the
 `/implement-proposal` and `/tex-topic` skills for Claude Code, the
-design-doc templates, a local CI runner, and bibtool, which fetches
-bibliography entries into a project's one `.bib`. (The tex infrastructure
-follows.)
+design-doc templates, a local CI runner, bibtool, which fetches
+bibliography entries into a project's one `.bib`, and the `tex/` build:
+LaTeX shards checked in isolation, their guides and their CI job.
 
 A project holds ordinary committed copies of the files, so every session
 and worktree sees them and nothing is installed. Two kinds of file:
@@ -13,8 +13,10 @@ and worktree sees them and nothing is installed. Two kinds of file:
 - **Managed**: written by `tools/workflow/sync.py`, the same in every
   project apart from placeholders, never edited in a project.
 - **Seeded**: the project's own (`AGENTS.md`, `CLAUDE.md`, `README.md`,
-  `design_docs/README.md`, ...), which point to the managed ones. Sync
-  never writes inside them.
+  `design_docs/README.md`, `tex/STYLE-project.md`,
+  `tex/WORKFLOW-project.md`, `tex/preamble/<name>-local.sty`,
+  `tex/texlive-packages-project.txt`, the shards and documents, ...), which point to the managed ones or are read by them.
+  Sync never writes inside them.
 
 ## Layout
 
@@ -25,6 +27,9 @@ process/        workflow/{AGENTS,README,design_docs}.md, the five
 sync/           sync.py and ci.py (vendored as tools/workflow/), their tests
 bibtool/        bibtool.py, its tests and fixtures (vendored as tools/bibtool/),
                 and workflow-plainnat.bst (tex/bib/, if the project asks)
+tex/            the tex build (Makefile, latexmkrc, overfull.awk, .chktexrc,
+                texlive-packages.txt, preamble/, selftest/) and its guides
+                (AGENTS, STYLE, REFERENCES, WORKFLOW)
 example/        a project after its first sync, used by the tests
 docs/ORIGINS.md where every file came from
 ```
@@ -36,7 +41,15 @@ defaults in `manifest.json`), and `{{#legacy_before}}...{{/legacy_before}}`
 for text shown only when the project sets that date (likewise
 `{{#ex.<slot>}}...{{/ex.<slot>}}` for a slot whose default is empty, such
 as `results_dir`). A slot starts its own line and its line ends after it,
-so that a long project value leaves the text around it readable.
+so that a long project value leaves the text around it readable. Three
+values are derived: `{{bib_stem}}` (the `.bib`'s name, as `\bibliography`
+takes it), `{{bib_style}}` (`workflow-plainnat` if `bibtool.bst` is set,
+else `plainnat`) and the section `{{#bibtool.bst}}`. A destination may
+hold a placeholder (`tex/preamble/{{name}}.sty`). Only lower-case names
+are placeholders and an unknown one is an error, so LaTeX's own braces
+(`{{A}}`, `{{\x}}`) pass through and none is ever filled silently; the
+tests check that each rendered LaTeX, Make, awk and Perl file is its
+source with only these values put in.
 
 ## In a project
 
@@ -58,7 +71,13 @@ so that a long project value leaves the text around it readable.
 }
 ```
 
-`legacy_before`, `examples` and `bibtool` are optional. The `bibtool`
+`legacy_before`, `examples` and `bibtool` are optional. The `tex`
+component needs `bibtool`, a `name` of lower-case letters (it names LaTeX
+macros) and `bib` at `tex/bib/<stem>.bib`; its project parts are seeded
+files the managed guides point to: `tex/STYLE-project.md` (terms and
+notation) and `tex/WORKFLOW-project.md` (figure vocabulary, open items,
+background a stage must read), both optional, and the shards, documents
+and templates under `tex/shards/` and `tex/docs/`. The `bibtool`
 component's settings (all optional; bibtool's docstring, "Configuration",
 has the details):
 
@@ -88,17 +107,25 @@ Sync renders every managed file, writes it and records the source commit
 and each file's hash in `workflow.lock`. It refuses to overwrite a managed
 file edited in the project (or a file it did not write) and prints the
 diff; `--force` overwrites, for a project's first sync. It never commits
-or pushes. `ci.py` runs the common `workflow` job and the project's jobs
-that the branch's changes need; `--help` says more.
+or pushes. `ci.py` runs the common jobs and the project's jobs that the
+branch's changes need; `--help` says more. The common jobs are `workflow`
+(`sync.py --check`, on every change), `tex` with the `tex` component
+(bibtool's tests, `make -C tex check selftest`, `make -C tex
+arxiv-smoke`, when `tex/`, `tools/bibtool/` or the `.bib` change), and
+`bibtool` with the `bibtool` component but not `tex` (bibtool's tests and
+`bibtool.py check`). A project job may not take a common job's name.
 
 ## Checks
 
 ```sh
 /usr/bin/python3 -m unittest discover -v
+cd example && python3 tools/workflow/ci.py tex    # TeX Live 2025
 ```
 
-After changing a file under `process/`, `sync/` or `bibtool/`, commit it, then
-re-render the example from that clean commit and commit the result:
+The tests' `--all` run of `example/` builds its tex documents when TeX
+Live 2025 is on `PATH`, and is skipped otherwise. After changing a file
+under `process/`, `sync/`, `bibtool/` or `tex/`, commit it, then re-render
+the example from that clean commit and commit the result:
 
 ```sh
 python3 sync/sync.py --root example --from .

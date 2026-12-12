@@ -21,6 +21,11 @@ one PR containing only the sync output.
 - `bibtool/`: `bibtool.py`, `test_bibtool.py` and `fixtures/` (vendored
   as `tools/bibtool/`; `__init__.py` is not), and `workflow-plainnat.bst`.
   bibtool reads a project's settings from `workflow.json` at run time.
+- `tex/`: the tex component, stored as a project holds it, with
+  placeholders (`preamble/project.sty` becomes `preamble/<name>.sty`). Its
+  project parts (`STYLE-project.md`, `WORKFLOW-project.md`,
+  `preamble/<name>-local.sty`, `texlive-packages-project.txt`, shards and
+  documents) are seeded in each project, never kept here.
 - `example/`: a project after its first sync, with neutral names. Its
   seeded files are written by hand; the rest is sync output.
 - `docs/ORIGINS.md`: every file in the repository and where it came from.
@@ -35,7 +40,7 @@ one PR containing only the sync output.
 2. **Keep `docs/ORIGINS.md` current.** A file added, moved or taken from
    a project gets its row in the same change.
 3. **Keep `example/` rendered.** After changing `process/`, `sync/`,
-   `bibtool/` or `manifest.json`, commit the change, then run
+   `bibtool/`, `tex/` or `manifest.json`, commit the change, then run
    `python3 sync/sync.py --root example --from .` and commit the result.
    The lock must name a clean commit (`--check` fails on `-dirty`), so the
    example is rendered from the committed sources; the tests fail
@@ -59,6 +64,7 @@ one PR containing only the sync output.
 
 ```sh
 /usr/bin/python3 -m unittest discover -v
+cd example && python3 tools/workflow/ci.py tex   # needs TeX Live 2025
 ```
 
-It passes before a PR is opened.
+Both pass before a PR is opened.

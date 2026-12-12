@@ -11,6 +11,12 @@
 
 Jobs:
   workflow   common: tools/workflow/sync.py --check; runs on every change
+  tex        common, with the tex component: bibtool's unit tests,
+             make -C tex check selftest, make -C tex arxiv-smoke; runs when
+             tex/, tools/bibtool/ or the .bib (workflow.json's "bib") change
+  bibtool    common, with the bibtool component but not tex: bibtool's
+             unit tests and tools/bibtool/bibtool.py check; runs when
+             tools/bibtool/, the .bib or the corrections table change
   (others)   the project's, from "ci": {"jobs": [...]} in workflow.json:
              { "name": ..., "paths": [regex, ...], "except": [regex, ...],
                "run": [shell command, ...] }
@@ -18,6 +24,7 @@ Jobs:
              and none of its `except` (Python regular expressions, searched
              in the path from the project root); its commands run in order
              from the project root, and the first that fails ends the job.
+             A project job may not take a common job's name.
 
 The project is the nearest directory at or above the current one that
 holds workflow.json; it may be a subdirectory of its git repository, and
@@ -58,6 +65,9 @@ RUNNER = "tools/workflow/ci.py"
 # A change to one of these runs every job.
 RUN_ALL = ("^workflow\\.json$", "^tools/workflow/ci\\.py$")
 NAME = re.compile(r"^[a-z0-9][a-z0-9_-]*$")
+# bibtool runs under macOS's system Python (3.9), so its tests run there
+# when it exists.
+SYSTEM_PYTHON = "/usr/bin/python3"
 
 
 class Error(Exception):
@@ -77,10 +87,29 @@ class Job(object):
         )
 
 
-def common_jobs(python):
-    """The jobs every project has. `workflow` runs on every change."""
-    sync = "%s tools/workflow/sync.py --check" % shlex.quote(python)
-    return [Job("workflow", ["."], [], [sync])]
+def common_jobs(config, python):
+    """The jobs the runner defines. `workflow` runs on every change; `tex`
+    comes with the tex component, and `bibtool` with the bibtool component
+    when tex (whose job covers it) is absent."""
+    py = shlex.quote(python)
+    jobs = [Job("workflow", ["."], [], ["%s tools/workflow/sync.py --check" % py])]
+    components = config.get("components", [])
+    if not isinstance(components, list):
+        raise Error("%s: components must be a list of names" % CONFIG)
+    bib = config.get("bib")
+    bib_paths = ["^%s$" % re.escape(bib)] if isinstance(bib, str) and bib else []
+    tests_py = SYSTEM_PYTHON if os.path.exists(SYSTEM_PYTHON) else python
+    tests = "%s -m unittest discover tools/bibtool" % shlex.quote(tests_py)
+    if "tex" in components:
+        jobs.append(Job("tex", ["^tex/", "^tools/bibtool/"] + bib_paths, [], [
+            tests, "make -C tex check selftest", "make -C tex arxiv-smoke"]))
+    elif "bibtool" in components:
+        bt = config.get("bibtool", {})
+        corrections = bt.get("corrections") if isinstance(bt, dict) else None
+        extra = ["^%s$" % re.escape(corrections)] if isinstance(corrections, str) and corrections else []
+        jobs.append(Job("bibtool", ["^tools/bibtool/"] + bib_paths + extra, [], [
+            tests, "%s tools/bibtool/bibtool.py check" % py]))
+    return jobs
 
 
 def project_jobs(config):
@@ -114,10 +143,17 @@ def project_jobs(config):
 
 
 def all_jobs(config, python=sys.executable):
-    jobs = common_jobs(python) + project_jobs(config)
+    common = common_jobs(config, python)
+    common_names = set(j.name for j in common)
+    jobs = common + project_jobs(config)
     seen = set()
     for job in jobs:
         if job.name in seen:
+            if job.name in common_names:
+                raise Error(
+                    "%s: ci job %s is a common job, which tools/workflow/ci.py runs "
+                    "itself for this project; delete the project's job of that name "
+                    "from ci.jobs" % (CONFIG, job.name))
             raise Error("%s: two ci jobs are named %s" % (CONFIG, job.name))
         seen.add(job.name)
     return jobs

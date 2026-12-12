@@ -34,6 +34,30 @@ def copy_example(test):
     return dest
 
 
+def stub_make_env(test):
+    """An environment whose `make` succeeds at once, for runs of ci.py that
+    test the runner rather than the tex build (the tex job calls make)."""
+    bin_dir = tempfile.mkdtemp(prefix="sally-bin-")
+    test.addCleanup(shutil.rmtree, bin_dir, True)
+    path = os.path.join(bin_dir, "make")
+    with open(path, "w") as f:
+        f.write("#!/bin/sh\nexit 0\n")
+    os.chmod(path, 0o755)
+    return dict(os.environ, PATH=bin_dir + os.pathsep + os.environ.get("PATH", ""))
+
+
+def texlive_year():
+    """The TeX Live year of the pdflatex on PATH, or None."""
+    try:
+        r = subprocess.run(["pdflatex", "--version"], stdout=subprocess.PIPE,
+                           stderr=subprocess.DEVNULL, text=True)
+    except OSError:
+        return None
+    import re
+    m = re.search(r"\(TeX Live (\d+)", r.stdout)
+    return m.group(1) if m else None
+
+
 def tree(root):
     """{relative path: bytes} of every file under root."""
     files = {}

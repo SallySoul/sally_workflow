@@ -30,7 +30,7 @@ this repository.
 | `process/design_docs/_writing-template.md` | SALTAR `design_docs/_writing-template.md`; the step numbering by `tex/WORKFLOW.md` stage (no step 6; hand-over is step 7) from ernst's copy |
 | `process/design_docs/_related-work-template.md` | SALTAR `design_docs/_related-work-template.md`; the "Related" line, "states no result of ours", "we do or plan" and "GitHub or an allowed GitLab host" from ernst's copy |
 | `process/.claude/skills/implement-proposal/SKILL.md` | SALTAR `.claude/skills/implement-proposal/SKILL.md`; from ernst's copy, made generic: the "Decision log" wording and the sentence that "tick the step" and "Decisions table" mean whichever the proposal has; the brief's authorization to run `ci.py --status`; "do not take the `local-ci` commit status as the result"; the invariant question and the traced tolerance in the independent read; "never start two step sessions at once"; the component-invariant rule; checks that need another machine are handed to the owner, not reported as passed |
-| `process/.claude/skills/tex-topic/SKILL.md` | SALTAR `.claude/skills/tex-topic/SKILL.md` |
+| `process/.claude/skills/tex-topic/SKILL.md` | SALTAR `.claude/skills/tex-topic/SKILL.md`; new: it reads the tex companions if they exist |
 
 Owner decision, 2026-12-12: the managed files keep the union of ernst's
 and SALTAR's safeguards, written generically; wording-only differences
@@ -50,7 +50,7 @@ now name `workflow/AGENTS.md`, "Pull requests".
 | File | Origin |
 |---|---|
 | `sync/sync.py` | New |
-| `sync/ci.py` | New; its interface, job selection, logs, summary line and `--status` follow ernst `scripts/ci.sh`, without that script's jobs |
+| `sync/ci.py` | New; its interface, job selection, logs, summary line and `--status` follow ernst `scripts/ci.sh`, without that script's jobs; the common `tex` job runs the commands of both projects' `tex` jobs |
 | `sync/__init__.py`, `sync/helpers.py`, `sync/test_sync.py`, `sync/test_ci.py` | New |
 
 ## bibtool component (`bibtool/`)
@@ -66,6 +66,36 @@ Taken on 2026-12-12 from SALTAR `8ee6c85` and ernst `c3091ff`
 | `bibtool/workflow-plainnat.bst` | SALTAR `tex/bib/saltar-plainnat.bst` (TeX Live 2025 `plainnat.bst` with three changes), renamed, its header and change markers neutral. Licensed under the LPPL, as its header says, not MIT |
 | `bibtool/__init__.py` | New (empty; lets `unittest discover` find the tests here; not vendored) |
 
+## tex component (`tex/`)
+
+Taken on 2026-12-12 from SALTAR `5415b44` and ernst `c3091ff` (`tex/`).
+The two copies were the same apart from the project's name, the
+bibliography style, the guides and two comments of the `.sty`; SALTAR's
+is the base, and where they differ beyond vocabulary the managed file
+keeps the union of both projects' safeguards (owner decision, 2026-12-12).
+In every file: the managed-file line is new; the project's name, `.bib`
+and bibliography style became `{{name}}`, `{{bib_stem}}` and
+`{{bib_style}}`; references to either project's design proposals
+(`latex-foundation.md`, `voronoi-mesh-writing.md`, ...) were removed;
+project vocabulary became example slots; project-only text moved to the
+projects' seeded companions (`tex/STYLE-project.md`,
+`tex/WORKFLOW-project.md`), which stay in the projects.
+
+| File | Origin |
+|---|---|
+| `tex/Makefile` | SALTAR `tex/Makefile`; `GITLAB_HOSTS` became the configured hosts; the TeX Live year's note and error no longer name a hosted CI; `arxiv-smoke`'s comment names `{{name}}-local.sty`; `all-shards` uses `{{bib_style}}` (ernst's `plainnat` when `bibtool.bst` is not set) |
+| `tex/latexmkrc` | SALTAR `tex/latexmkrc`, with its `BSTINPUTS` line (ernst's has none) for `workflow-plainnat` |
+| `tex/overfull.awk` | SALTAR and ernst `tex/overfull.awk`; the paragraph marker's length is computed from the name (both copies cut at character 12, right only for a five-letter name) |
+| `tex/.chktexrc`, `tex/CLAUDE.md` | SALTAR and ernst (identical) |
+| `tex/texlive-packages.txt` | SALTAR and ernst (identical but for the name); the header no longer names a hosted CI or its installer, says the list is managed, and sends a project-only package to the seeded `texlive-packages-project.txt` |
+| `tex/preamble/project.sty` (as `tex/preamble/{{name}}.sty`) | SALTAR `tex/preamble/saltar.sty`; its comments point to `tex/AGENTS.md`; new: loads the project's seeded `preamble/{{name}}-local.sty` if present (named for the project, so a stray `local.sty` on the TeX search path is never loaded) |
+| `tex/preamble/shard-driver.tex` | SALTAR and ernst `tex/preamble/shard-driver.tex`, with `{{bib_style}}` |
+| `tex/selftest/**` | SALTAR and ernst `tex/selftest/` (identical but for the name); the `figureplaceholder` fixture's opening comment is a line shorter, so that with the managed-file line its macro stays on line 13 |
+| `tex/AGENTS.md` | SALTAR `tex/AGENTS.md` (ernst's lacks its `@inbook`, repeated-series, split-initial and venue-case conversions and the corrections table); the 4a settings (corrections table, GitLab hosts, `.bst`) now name `workflow.json`, and the case rules are restated as `bibtool.py`'s docstring gives them; "CI" describes the common `tex` job, and SALTAR's hosted-CI notes (installer, cache, required checks) are gone (no GitHub workflow is managed); the label example reads `example:sec:<section>`; new: the lines on `{{name}}-local.sty`, `texlive-packages-project.txt`, the companions and the managed files, "TeX Live packages", and the sentence for `plainnat` when `bibtool.bst` is not set |
+| `tex/STYLE.md` | SALTAR and ernst `tex/STYLE.md`; SALTAR's "Terms and notation" became a pointer to `tex/STYLE-project.md`; the chktex idioms' examples became slots (`caps_word`, `two_names`, `paren_word`), their bullets reworded to read whole around them |
+| `tex/REFERENCES.md` | SALTAR `tex/REFERENCES.md`; ernst's wrapping of one sentence; the opening no longer names the project it came from; the software bullet names the configured GitLab hosts and gives SALTAR's moved-repository example as the `moved_repository` slot (a bare example in parentheses; empty by default) |
+| `tex/WORKFLOW.md` | SALTAR and ernst `tex/WORKFLOW.md`, merged: SALTAR's general figure-vocabulary rule (its examples the `figure_marks` slot), widen-the-annotation rule, related-work short form (the `audience` slot) and hand-over items; ernst's "with the literature it rests on", "literature review", the independent read's design-doc claim, the PR's local-CI summary, the related-work search bullets (run the search, group by technique, software's annotation, search log), "a source `bibtool` cannot add" for every topic, the related-work long form's contents, and the `tex` job and legacy-proposal sentences of "Every stage"; the `parts` slot; new: the pointer to `tex/WORKFLOW-project.md`, "One topic first" recording in `tex/STYLE-project.md`, and the known open items without their project links |
+
 ## Example project (`example/`)
 
 | File | Origin |
@@ -76,8 +106,11 @@ Taken on 2026-12-12 from SALTAR `8ee6c85` and ernst `c3091ff`
 | `example/design_docs/README.md`, `design_docs/reports/README.md`, `design_docs/architecture.md` | New (seeded files); their table headings follow SALTAR's and ernst's indexes |
 | `example/design_docs/{proposals,decisions,archive}/.gitkeep`, `example/prompts/.gitkeep` | New |
 | `example/src/__init__.py`, `src/greet.py`, `tests/__init__.py`, `tests/test_greet.py`, `scripts/greet.sh` | New (a stand-in for a project's code, so its CI jobs have something to run) |
+| `example/tex/shards/example/long.tex`, `tex/shards/example-crossref/long.tex` | New (seeded templates): the comments follow SALTAR's and ernst's templates; the text is new and cites only `example.bib` |
+| `example/tex/STYLE-project.md`, `tex/WORKFLOW-project.md`, `tex/preamble/example-local.sty` | New (seeded companions, written by hand): one term, one figure-vocabulary rule and the `\orient` operator the example shard uses |
+| `example/tex/docs/example-article/main.tex`, `tex/docs/example-acm/main.tex` | SALTAR `tex/docs/example-*/main.tex` (seeded templates), the project name replaced |
 | `example/workflow.lock` | Sync output |
-| `example/workflow/*.md`, `design_docs/_*template.md`, `.claude/skills/*/SKILL.md`, `tools/workflow/sync.py`, `tools/workflow/ci.py`, `tools/bibtool/**`, `tex/bib/workflow-plainnat.bst` | Sync output, rendered from `process/`, `sync/` and `bibtool/` |
+| `example/workflow/*.md`, `design_docs/_*template.md`, `.claude/skills/*/SKILL.md`, `tools/workflow/sync.py`, `tools/workflow/ci.py`, `tools/bibtool/**`, `tex/bib/workflow-plainnat.bst`, and in `tex/` the guides, `CLAUDE.md`, `Makefile`, `latexmkrc`, `.chktexrc`, `overfull.awk`, `texlive-packages.txt`, `preamble/` and `selftest/` | Sync output, rendered from `process/`, `sync/`, `bibtool/` and `tex/` |
 
 ## Private content
 

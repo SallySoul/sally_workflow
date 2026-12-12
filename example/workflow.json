@@ -3,7 +3,7 @@
   "owner": "example-owner",
   "bib": "tex/bib/example.bib",
   "check_command": "python3 tools/workflow/ci.py",
-  "components": ["process", "bibtool"],
+  "components": ["process", "bibtool", "tex"],
   "examples": {},
   "bibtool": {
     "user_agent": "example-bibtool/1 (Python urllib)",
@@ -16,10 +16,7 @@
         "except": ["^design_docs/", "^prompts/", "^workflow/", "^\\.claude/", "\\.md$", "^scripts/",
                    "^tools/bibtool/", "^tex/"],
         "run": ["python3 -m unittest discover -s tests -t ."] },
-      { "name": "shell", "paths": ["^scripts/"], "run": ["sh -n scripts/greet.sh"] },
-      { "name": "bibtool", "paths": ["^tools/bibtool/", "^tex/bib/"],
-        "run": ["python3 -m unittest discover tools/bibtool",
-                "python3 tools/bibtool/bibtool.py check"] }
+      { "name": "shell", "paths": ["^scripts/"], "run": ["sh -n scripts/greet.sh"] }
     ]
   }
 }
