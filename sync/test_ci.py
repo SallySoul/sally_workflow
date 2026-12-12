@@ -93,6 +93,7 @@ class RunTest(unittest.TestCase):
         for job in ("workflow", "tests", "shell"):
             self.assertTrue(os.path.exists(os.path.join(root, "build", "ci", job + ".log")))
         self.assertNotIn("changed the working tree", out)
+        self.assertRegex(out, r"(?m)^workflow +pass ")
 
     def test_every_job_runs_when_one_fails(self):
         def edit(root):
@@ -106,7 +107,7 @@ class RunTest(unittest.TestCase):
         root = self.repo(edit)
         code, out = self.ci(root, "--all")
         self.assertEqual(code, 1, out)
-        self.assertIn("broken  FAIL", out)
+        self.assertRegex(out, r"(?m)^broken +FAIL ")
         self.assertIn("    about to fail", out)  # the end of the log
         self.assertNotIn("not reached", out)
         last = out.strip().splitlines()[-1]

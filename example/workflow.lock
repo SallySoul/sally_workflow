@@ -8,11 +8,11 @@
     "design_docs/_related-work-template.md": "sha256:1d8e34c647b70017fb13fec5551421d3db927aceadce349b5c2baf9c8bb26a64",
     "design_docs/_template.md": "sha256:1c3ee9dd7fe008c58be335a6088779c754279e17d768467783e75a1816e5b34f",
     "design_docs/_writing-template.md": "sha256:1f82276880c00d8b1b61c9054863cd15438f001b7ec8135a98290494090784c1",
-    "tools/workflow/ci.py": "sha256:d8bb17ed97f9bba6600d2263b05aaa6452a784db50b7afd5b1641754de790927",
+    "tools/workflow/ci.py": "sha256:d027d163ac0d4575342d9dde778dac4e2e9feb6ca52fb0940d87c230ce31a9a0",
     "tools/workflow/sync.py": "sha256:eae9e0fe622a8e15fb7c00969cb4912908af16a650cc5c974d84b90c63d8cb32",
     "workflow/AGENTS.md": "sha256:9c381a607456800089cdd0a6c1214dcb84fad60efd2ab910d829b1f66dbadfa2",
     "workflow/README.md": "sha256:9a012ef58f6c057151c5693afbc0e2b78cabe2ec9453b21c50b00c2ed6d7df62",
     "workflow/design_docs.md": "sha256:061173b93593e03cdbbe656df73d4b51752cb2b05a40b39da0ba0334a7b8bab4"
   },
-  "rev": "f248b2020a7e4df9bd6232258fe05cbba61b7c2e"
+  "rev": "f0dd370fbf02ea1cad03a48a79f903cf4451d6c7-dirty"
 }

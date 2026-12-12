@@ -232,8 +232,9 @@ def run(args, out):
     logs = os.path.join(root, "build", "ci")
     os.makedirs(logs, exist_ok=True)
     failed, summary = [], []
+    width = max([8] + [len(j.name) + 2 for j in chosen])
     for job in chosen:
-        out.write("%-8s" % job.name)
+        out.write(job.name.ljust(width))
         out.flush()
         start = time.time()
         log = os.path.join(logs, job.name + ".log")
