@@ -106,4 +106,7 @@ python3 sync/sync.py --root example --from .
 
 ## Licence
 
-MIT; see [LICENSE](LICENSE).
+MIT; see [LICENSE](LICENSE). One file is not MIT:
+`bibtool/workflow-plainnat.bst` (managed as `tex/bib/workflow-plainnat.bst`)
+is a modified copy of TeX Live's `plainnat.bst` under the LaTeX Project
+Public License; see [docs/ORIGINS.md](docs/ORIGINS.md).

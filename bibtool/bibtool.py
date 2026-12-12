@@ -64,7 +64,9 @@ each field it changes:
     <scp>...</scp>           \\textsc{...}
     HTML entities            the characters they name (&amp; -> &)
     U+2032 PRIME             '   (ACM's Crossref records write ICS<U+2032>15,
-    U+2033 DOUBLE PRIME      ''   which pdfLaTeX cannot set)
+    U+2033 DOUBLE PRIME      ''   which pdfLaTeX cannot set; in a series or
+                                  collection the series form below then
+                                  writes ICS ’15)
     & % #                    \\& \\% \\#  (unless already escaped)
     runs of whitespace       one space
     </tag> + space + , . : ; ? ! ) ]
@@ -74,19 +76,22 @@ each field it changes:
                              stays as fetched
     month = June (bare)      month = jun (BibTeX's macros are jan ... dec;
                              full English names and sept map to them)
-    all-upper-case title,    title case (see normalize_case): WALKING IN A
-    booktitle, author,       TRIANGULATION -> Walking in a Triangulation;
-    editor                   DEVILLERS, OLIVIER -> Devillers, Olivier
+    all-upper-case title,    title case (see "Case" and normalize_case):
+    booktitle, author,       WALKING IN A TRIANGULATION -> Walking in a
+    editor                   Triangulation; DEVILLERS, OLIVIER -> Devillers,
+                             Olivier
     @inbook with a booktitle @incollection (Crossref's BibTeX for a book
                              chapter; the styles drop @inbook's booktitle,
                              so the entry printed no venue)
     booktitle "... - SODA '06", series SODA '06
                              the repeated series is dropped from the booktitle
-    booktitle                title case: each lower-case word capitalised,
-                             except STOP_WORDS; words with any capital or
-                             digit are kept ("annual ACM symposium on Theory"
-                             -> "Annual ACM Symposium on Theory")
-    series, collection SPAA00, SPAA 10, ICS'15
+    booktitle (any case)     title case: each all-lower-case word
+                             capitalised, except STOP_WORDS after the first
+                             word; words with any capital, digit or LaTeX
+                             are kept ("annual ACM symposium on Theory" ->
+                             "Annual ACM Symposium on Theory")
+    series, collection       an acronym and a two-digit year, written with
+    SPAA00, SPAA 10, ICS'15  U+2019 RIGHT SINGLE QUOTATION MARK:
                              SPAA ’00, SPAA ’10, ICS ’15
     author, editor "Vitter, Jeffrey,S."
                              Vitter, Jeffrey S. (a given name's initials cut
@@ -96,11 +101,22 @@ each field it changes:
 Any other HTML tag, or a leftover entity, makes `add` refuse the entry and
 `check` reject it.
 
-Case. A field counts as all upper case only if it has no lower-case
-letter at all (LaTeX command names aside) and, for titles, at least two
-words of two or more letters ("VORO++" or "GPU" alone stays). A field with
-any lower-case letter is never touched, so acronyms in normal titles are
-safe. Titles get each word First-lower, articles, prepositions and
+Case. Three rules touch letter case, and no other field's case changes:
+
+- title, author and editor are changed only when all upper case, and a
+  booktitle first gets the same treatment. A field counts as all upper
+  case only if it has no lower-case letter at all (LaTeX command names
+  aside) and, for titles, at least two words of two or more letters
+  ("VORO++" or "GPU" alone stays). A title, author or editor with any
+  lower-case letter is never touched, so acronyms in normal titles are
+  safe;
+- every booktitle, mixed case included, is then title-cased by venue_case
+  (the booktitle row above): only all-lower-case words change, so
+  acronyms and capitalised words in it are safe too;
+- series and collection change case nowhere; only an acronym and two-digit
+  year are rewritten to one form (the series row above).
+
+All-upper-case titles get each word First-lower, articles, prepositions and
 conjunctions (STOP_WORDS) lower case unless first, last or after ':' '?'
 '!' or an em dash; Roman numerals (II ... XXXIX) and words with LaTeX,
 braces, digits or maths are kept. Names get every word First-lower
