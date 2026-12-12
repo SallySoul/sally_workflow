@@ -3,8 +3,9 @@
 A shared research workflow, vendored into each project by a sync
 command: proposals with gated implementation steps, the
 `/implement-proposal` and `/tex-topic` skills for Claude Code, the
-design-doc templates, and a local CI runner. (bibtool and the tex
-infrastructure follow.)
+design-doc templates, a local CI runner, and bibtool, which fetches
+bibliography entries into a project's one `.bib`. (The tex infrastructure
+follows.)
 
 A project holds ordinary committed copies of the files, so every session
 and worktree sees them and nothing is installed. Two kinds of file:
@@ -22,6 +23,8 @@ manifest.json   components, the files each manages, and the example slots
 process/        workflow/{AGENTS,README,design_docs}.md, the five
                 design_docs/_*template.md, .claude/skills/{implement-proposal,tex-topic}
 sync/           sync.py and ci.py (vendored as tools/workflow/), their tests
+bibtool/        bibtool.py, its tests and fixtures (vendored as tools/bibtool/),
+                and workflow-plainnat.bst (tex/bib/, if the project asks)
 example/        a project after its first sync, used by the tests
 docs/ORIGINS.md where every file came from
 ```
@@ -55,7 +58,25 @@ so that a long project value leaves the text around it readable.
 }
 ```
 
-`legacy_before` and `examples` are optional. Then:
+`legacy_before`, `examples` and `bibtool` are optional. The `bibtool`
+component's settings (all optional; bibtool's docstring, "Configuration",
+has the details):
+
+```json
+"bibtool": {
+  "user_agent": "example-bibtool/1 (Python urllib)",
+  "gitlab_hosts": ["gitlab.example.org"],
+  "corrections": "tex/bib/corrections.json",
+  "bst": true
+}
+```
+
+bibtool reads them from `workflow.json` at run time, with the `.bib` path
+(`bib`), so changing one needs no sync. `corrections` names the project's
+own table of fields a DOI record gets wrong (a JSON list of
+`{"doi", "field", "fetched", "written", "source"}` rows), which sync never
+writes. `bst: true` makes sync write `tex/bib/workflow-plainnat.bst`, a
+`plainnat` that keeps titles' case and prints no URL beside a DOI. Then:
 
 ```sh
 python3 tools/workflow/sync.py --from https://github.com/SallySoul/sally_workflow [--rev <commit>]
@@ -76,7 +97,7 @@ that the branch's changes need; `--help` says more.
 /usr/bin/python3 -m unittest discover -v
 ```
 
-After changing a file under `process/` or `sync/`, commit it, then
+After changing a file under `process/`, `sync/` or `bibtool/`, commit it, then
 re-render the example from that clean commit and commit the result:
 
 ```sh
@@ -85,4 +106,7 @@ python3 sync/sync.py --root example --from .
 
 ## Licence
 
-MIT; see [LICENSE](LICENSE).
+MIT; see [LICENSE](LICENSE). One file is not MIT:
+`bibtool/workflow-plainnat.bst` (managed as `tex/bib/workflow-plainnat.bst`)
+is a modified copy of TeX Live's `plainnat.bst` under the LaTeX Project
+Public License; see [docs/ORIGINS.md](docs/ORIGINS.md).

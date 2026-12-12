@@ -53,9 +53,13 @@ MANIFEST = "manifest.json"
 TAG = re.compile(r"\{\{([#^/]?)([a-z_][a-z0-9_]*(?:\.[a-z_][a-z0-9_]*)?)\}\}")
 STANDALONE = re.compile(r"^[ \t]*(\{\{[#^/][a-z_][a-z0-9_.]*\}\})[ \t]*\n", re.M)
 
-# Settings in workflow.json. "ci" is read by ci.py, not by rendering.
+# Settings in workflow.json. "ci" is read by ci.py, and "bibtool" by
+# tools/bibtool/bibtool.py at run time, apart from "bst", which chooses a
+# managed file (a manifest entry's "if").
 REQUIRED = ("name", "owner", "bib", "check_command", "components")
-OPTIONAL = ("legacy_before", "examples", "ci")
+OPTIONAL = ("legacy_before", "examples", "ci", "bibtool")
+BIBTOOL = {"user_agent": str, "gitlab_hosts": list, "corrections": str, "bst": bool}
+RENDERING_BIBTOOL = ("bst",)
 DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 
@@ -114,12 +118,41 @@ def load_config(root):
     ex = config.get("examples", {})
     if not isinstance(ex, dict) or not all(isinstance(v, str) for v in ex.values()):
         raise Error("%s: examples must map slot names to text" % CONFIG)
+    check_bibtool(config)
     return config
 
 
+def check_bibtool(config):
+    """The shape of the bibtool settings; bibtool checks their values too."""
+    if "bibtool" not in config:
+        return
+    bt = config["bibtool"]
+    if "bibtool" not in config["components"]:
+        raise Error("%s: bibtool settings without the bibtool component" % CONFIG)
+    if not isinstance(bt, dict):
+        raise Error("%s: bibtool must be an object" % CONFIG)
+    for key, value in bt.items():
+        if key not in BIBTOOL:
+            raise Error(
+                "%s: unknown bibtool setting %r (settings: %s)"
+                % (CONFIG, key, ", ".join(BIBTOOL))
+            )
+        if not isinstance(value, BIBTOOL[key]):
+            raise Error("%s: bibtool.%s must be a %s" % (CONFIG, key, BIBTOOL[key].__name__))
+    hosts = bt.get("gitlab_hosts", [])
+    if not all(isinstance(h, str) and h for h in hosts):
+        raise Error("%s: bibtool.gitlab_hosts must be a list of host names" % CONFIG)
+    if "corrections" in bt:
+        check_dest(bt["corrections"], CONFIG + " (bibtool.corrections)")
+
+
 def config_hash(config):
-    """Hash of the settings rendering reads; ci.jobs is left out."""
-    rendering = {k: v for k, v in config.items() if k != "ci"}
+    """Hash of the settings rendering reads: ci is left out, and of bibtool
+    only what chooses files (bibtool reads the rest at run time)."""
+    rendering = {k: v for k, v in config.items() if k not in ("ci", "bibtool")}
+    bt = {k: v for k, v in config.get("bibtool", {}).items() if k in RENDERING_BIBTOOL}
+    if bt:
+        rendering["bibtool"] = bt
     text = json.dumps(rendering, sort_keys=True, separators=(",", ":"))
     return sha256(text.encode("utf-8"))
 
@@ -247,6 +280,8 @@ def render_all(source, config):
         for entry in comp["files"]:
             dest = entry["dest"]
             check_dest(dest)
+            if "if" in entry and not setting(config, entry["if"]):
+                continue
             sources.append(entry["src"])
             data = read_bytes(os.path.join(source, entry["src"]))
             if data is None:
@@ -254,7 +289,19 @@ def render_all(source, config):
             if entry.get("render", True):
                 data = render(data.decode("utf-8"), v, entry["src"]).encode("utf-8")
             files[dest] = data
+    corrections = config.get("bibtool", {}).get("corrections")
+    if corrections in files:
+        raise Error("%s: bibtool.corrections names a managed file, %s" % (CONFIG, corrections))
     return files, sources
+
+
+def setting(config, name):
+    """The value of a manifest entry's "if": a setting such as bibtool.bst,
+    which a project sets to true to receive the file."""
+    section, _, key = name.partition(".")
+    if section != "bibtool" or key not in RENDERING_BIBTOOL:
+        raise Error("the manifest's \"if\" names no setting that chooses files: %r" % name)
+    return config.get(section, {}).get(key, False) is True
 
 
 # --- Source ------------------------------------------------------------

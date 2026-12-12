@@ -26,7 +26,7 @@ class SelectTest(unittest.TestCase):
         return [j.name for j in ci.select(self.jobs, changed, **kw)]
 
     def test_jobs_come_from_workflow_json_after_the_common_ones(self):
-        self.assertEqual([j.name for j in self.jobs], ["workflow", "tests", "shell"])
+        self.assertEqual([j.name for j in self.jobs], ["workflow", "tests", "shell", "bibtool"])
         self.assertEqual(self.jobs[0].run, ["python3 tools/workflow/sync.py --check"])
 
     def test_no_change_runs_nothing(self):
@@ -43,15 +43,17 @@ class SelectTest(unittest.TestCase):
         self.assertEqual(self.names(["README.md"]), ["workflow"])
         self.assertEqual(self.names(["src/greet.py", "scripts/greet.sh"]),
                          ["workflow", "tests", "shell"])
+        self.assertEqual(self.names(["tools/bibtool/bibtool.py"]), ["workflow", "bibtool"])
+        self.assertEqual(self.names(["tex/bib/example.bib"]), ["workflow", "bibtool"])
 
     def test_a_change_to_the_runner_or_its_config_runs_everything(self):
-        every = ["workflow", "tests", "shell"]
+        every = ["workflow", "tests", "shell", "bibtool"]
         self.assertEqual(self.names(["workflow.json"]), every)
         self.assertEqual(self.names(["tools/workflow/ci.py"]), every)
         self.assertEqual(self.names(["tools/workflow/sync.py"]), ["workflow", "tests"])
 
     def test_all_and_named(self):
-        self.assertEqual(self.names([], run_all=True), ["workflow", "tests", "shell"])
+        self.assertEqual(self.names([], run_all=True), ["workflow", "tests", "shell", "bibtool"])
         self.assertEqual(self.names(["src/greet.py"], named=["shell"]), ["shell"])
         with self.assertRaises(ci.Error):
             self.names([], named=["nonesuch"])
@@ -102,8 +104,9 @@ class RunTest(unittest.TestCase):
         self.assertEqual(code, 0, out)
         last = out.strip().splitlines()[-1]
         self.assertRegex(last, r"^Local CI passed at [0-9a-f]{9} \(\S+ \S+\): "
-                               r"workflow \(\d+ s\), tests \(\d+ s\), shell \(\d+ s\)\.$")
-        for job in ("workflow", "tests", "shell"):
+                               r"workflow \(\d+ s\), tests \(\d+ s\), shell \(\d+ s\), "
+                               r"bibtool \(\d+ s\)\.$")
+        for job in ("workflow", "tests", "shell", "bibtool"):
             self.assertTrue(os.path.exists(os.path.join(root, "build", "ci", job + ".log")))
         self.assertNotIn("changed the working tree", out)
         self.assertRegex(out, r"(?m)^workflow +pass ")
