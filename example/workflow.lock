@@ -4,9 +4,9 @@
     ".claude/skills/implement-proposal/SKILL.md": "sha256:09110855d8026cef37908a304114536d46dcd53db705a5cfe1b49e706cac5fb3",
     ".claude/skills/tex-topic/SKILL.md": "sha256:e5145c9094411fbfad9e2838789972e2149e9bd0208dee762d5da52201e04f23",
     "design_docs/_investigation-template.md": "sha256:16492f9e76a92e7efbc685036acfcbc79122541e3b10c502dd578be612d24281",
-    "design_docs/_plan-template.md": "sha256:bbb4cfd19a8fa5303b0c74de596bde5976e030847ecabb1c53beb6fc974f08ee",
+    "design_docs/_plan-template.md": "sha256:16fd3633058db82aaca76331f01630aeb297d44e95902395c5671b0381870787",
     "design_docs/_related-work-template.md": "sha256:5342b677d2a1cb9fa947e44e9d490e97c83c1175f79aa4b8c32d89c91143a380",
-    "design_docs/_template.md": "sha256:f568ca6aba26d9116f8fb3833f14e9a55d8bf53c3580b59cd4238372aa6566f4",
+    "design_docs/_template.md": "sha256:e1476277102a5dc0a49f49c175097e5d47aee858d4b4450a3698b9b9bccf2ba9",
     "design_docs/_writing-template.md": "sha256:694526007e490813b8a97cc6da129da35e6098d02700d312c676ba0621a1c3ea",
     "tools/workflow/ci.py": "sha256:641c67937a2d34c23803b57196b19b010f4e8ba056e0afee08e071dea02b1ad2",
     "tools/workflow/sync.py": "sha256:ae65e594544be019aab4bf6ac931d94bf789274ddf91fdecf2a5c20b223bed77",
@@ -14,5 +14,5 @@
     "workflow/README.md": "sha256:592bed97ddbd4cb7ef01cf8883b29dad978e57e14250feb3dc2e51b05c36bbec",
     "workflow/design_docs.md": "sha256:52ae5f6eaf1bc4b1607a77a58f26e2d3383297f620e0cf7b9aca3cddd7d0ab8b"
   },
-  "rev": "3328d6e33a0fb46cb0d45f2c518a5171e4d160dd"
+  "rev": "d0265d62cb13b6a1503b2be542c179769d1d544d"
 }
