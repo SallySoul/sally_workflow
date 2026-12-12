@@ -9,7 +9,7 @@
     "design_docs/_template.md": "sha256:e1476277102a5dc0a49f49c175097e5d47aee858d4b4450a3698b9b9bccf2ba9",
     "design_docs/_writing-template.md": "sha256:694526007e490813b8a97cc6da129da35e6098d02700d312c676ba0621a1c3ea",
     "tex/bib/workflow-plainnat.bst": "sha256:d63f709d6438a3c2409c57f21a78c36d0a25d9b1376c9358ed831186637916f4",
-    "tools/bibtool/bibtool.py": "sha256:c5813e69f649b2bc153319f5382a0ac6ad1daae5f97fed1780770ab4f31297c0",
+    "tools/bibtool/bibtool.py": "sha256:93e0358e8b21114aa34590ee8defdfc0e2d59005e09c9e0e5539a9c6d5560f6a",
     "tools/bibtool/fixtures/arxiv-0901.4107.bib": "sha256:9326c3c7d6bd6313ba8210e1a2ab0a0bd15cb440060f24632488d30edc40d404",
     "tools/bibtool/fixtures/cff-citation-file-format.cff": "sha256:36dc026ba1177d43148c912397e5c4b1f6b543bc8f17263f858451de6f34ddd7",
     "tools/bibtool/fixtures/cff-matplotlib.cff": "sha256:fe54d260f252a940eb571bd94a3a284df122d034424b6a595de0a5556c30ae2d",
@@ -52,5 +52,5 @@
     "workflow/README.md": "sha256:592bed97ddbd4cb7ef01cf8883b29dad978e57e14250feb3dc2e51b05c36bbec",
     "workflow/design_docs.md": "sha256:52ae5f6eaf1bc4b1607a77a58f26e2d3383297f620e0cf7b9aca3cddd7d0ab8b"
   },
-  "rev": "a687d7669e43a0fc23ac6ade5bdb5da64c5c9594"
+  "rev": "c5c81b042be8b531c9f2315116ccf1c6e95a52cf"
 }
