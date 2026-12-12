@@ -20,6 +20,48 @@
         { "src": "process/.claude/skills/implement-proposal/SKILL.md", "dest": ".claude/skills/implement-proposal/SKILL.md" },
         { "src": "process/.claude/skills/tex-topic/SKILL.md", "dest": ".claude/skills/tex-topic/SKILL.md" }
       ]
+    },
+    "bibtool": {
+      "files": [
+        { "src": "bibtool/bibtool.py", "dest": "tools/bibtool/bibtool.py", "render": false },
+        { "src": "bibtool/test_bibtool.py", "dest": "tools/bibtool/test_bibtool.py", "render": false },
+        { "src": "bibtool/fixtures/arxiv-0901.4107.bib", "dest": "tools/bibtool/fixtures/arxiv-0901.4107.bib", "render": false },
+        { "src": "bibtool/fixtures/cff-citation-file-format.cff", "dest": "tools/bibtool/fixtures/cff-citation-file-format.cff", "render": false },
+        { "src": "bibtool/fixtures/cff-matplotlib.cff", "dest": "tools/bibtool/fixtures/cff-matplotlib.cff", "render": false },
+        { "src": "bibtool/fixtures/cff-pystencils.cff", "dest": "tools/bibtool/fixtures/cff-pystencils.cff", "render": false },
+        { "src": "bibtool/fixtures/csl-celik2008.json", "dest": "tools/bibtool/fixtures/csl-celik2008.json", "render": false },
+        { "src": "bibtool/fixtures/csl-devillers2002walking.json", "dest": "tools/bibtool/fixtures/csl-devillers2002walking.json", "render": false },
+        { "src": "bibtool/fixtures/csl-guibas1985primitives.json", "dest": "tools/bibtool/fixtures/csl-guibas1985primitives.json", "render": false },
+        { "src": "bibtool/fixtures/csl-jiawei1981complexity.json", "dest": "tools/bibtool/fixtures/csl-jiawei1981complexity.json", "render": false },
+        { "src": "bibtool/fixtures/csl-marot2018one.json", "dest": "tools/bibtool/fixtures/csl-marot2018one.json", "render": false },
+        { "src": "bibtool/fixtures/csl-pakmor2015improving.json", "dest": "tools/bibtool/fixtures/csl-pakmor2015improving.json", "render": false },
+        { "src": "bibtool/fixtures/csl-shewchuk1997.json", "dest": "tools/bibtool/fixtures/csl-shewchuk1997.json", "render": false },
+        { "src": "bibtool/fixtures/csl-springel2010.json", "dest": "tools/bibtool/fixtures/csl-springel2010.json", "render": false },
+        { "src": "bibtool/fixtures/csl-tang1995.json", "dest": "tools/bibtool/fixtures/csl-tang1995.json", "render": false },
+        { "src": "bibtool/fixtures/csl-weinberger2020.json", "dest": "tools/bibtool/fixtures/csl-weinberger2020.json", "render": false },
+        { "src": "bibtool/fixtures/doi-blandford2005compact.bib", "dest": "tools/bibtool/fixtures/doi-blandford2005compact.bib", "render": false },
+        { "src": "bibtool/fixtures/doi-celik2008.bib", "dest": "tools/bibtool/fixtures/doi-celik2008.bib", "render": false },
+        { "src": "bibtool/fixtures/doi-devillers2002walking.bib", "dest": "tools/bibtool/fixtures/doi-devillers2002walking.bib", "render": false },
+        { "src": "bibtool/fixtures/doi-guibas1985primitives.bib", "dest": "tools/bibtool/fixtures/doi-guibas1985primitives.bib", "render": false },
+        { "src": "bibtool/fixtures/doi-jiawei1981complexity.bib", "dest": "tools/bibtool/fixtures/doi-jiawei1981complexity.bib", "render": false },
+        { "src": "bibtool/fixtures/doi-marot2018one.bib", "dest": "tools/bibtool/fixtures/doi-marot2018one.bib", "render": false },
+        { "src": "bibtool/fixtures/doi-pakmor2015improving.bib", "dest": "tools/bibtool/fixtures/doi-pakmor2015improving.bib", "render": false },
+        { "src": "bibtool/fixtures/doi-rycroft2009voro.bib", "dest": "tools/bibtool/fixtures/doi-rycroft2009voro.bib", "render": false },
+        { "src": "bibtool/fixtures/doi-shewchuk1997.bib", "dest": "tools/bibtool/fixtures/doi-shewchuk1997.bib", "render": false },
+        { "src": "bibtool/fixtures/doi-springel2010.bib", "dest": "tools/bibtool/fixtures/doi-springel2010.bib", "render": false },
+        { "src": "bibtool/fixtures/doi-tang1995.bib", "dest": "tools/bibtool/fixtures/doi-tang1995.bib", "render": false },
+        { "src": "bibtool/fixtures/doi-weinberger2020.bib", "dest": "tools/bibtool/fixtures/doi-weinberger2020.bib", "render": false },
+        { "src": "bibtool/fixtures/github-commit-dnelson-arepo-master.json", "dest": "tools/bibtool/fixtures/github-commit-dnelson-arepo-master.json", "render": false },
+        { "src": "bibtool/fixtures/github-repo-dnelson-arepo.json", "dest": "tools/bibtool/fixtures/github-repo-dnelson-arepo.json", "render": false },
+        { "src": "bibtool/fixtures/github-user-dnelson.json", "dest": "tools/bibtool/fixtures/github-user-dnelson.json", "render": false },
+        { "src": "bibtool/fixtures/gitlab-commit-pycodegen-lbmpy-master.json", "dest": "tools/bibtool/fixtures/gitlab-commit-pycodegen-lbmpy-master.json", "render": false },
+        { "src": "bibtool/fixtures/gitlab-commit-pycodegen-pystencils-master.json", "dest": "tools/bibtool/fixtures/gitlab-commit-pycodegen-pystencils-master.json", "render": false },
+        { "src": "bibtool/fixtures/gitlab-project-pycodegen-lbmpy.json", "dest": "tools/bibtool/fixtures/gitlab-project-pycodegen-lbmpy.json", "render": false },
+        { "src": "bibtool/fixtures/gitlab-project-pycodegen-pystencils.json", "dest": "tools/bibtool/fixtures/gitlab-project-pycodegen-pystencils.json", "render": false },
+        { "src": "bibtool/fixtures/handle-2152-3170.json", "dest": "tools/bibtool/fixtures/handle-2152-3170.json", "render": false },
+        { "src": "bibtool/fixtures/pmlr-v306-afshani26a.html", "dest": "tools/bibtool/fixtures/pmlr-v306-afshani26a.html", "render": false },
+        { "src": "bibtool/workflow-plainnat.bst", "dest": "tex/bib/workflow-plainnat.bst", "render": false, "if": "bibtool.bst" }
+      ]
     }
   },
   "examples": {

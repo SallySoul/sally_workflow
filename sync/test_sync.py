@@ -56,15 +56,22 @@ class RenderExampleTest(unittest.TestCase):
 
     def test_rendered_example_names_no_private_project(self):
         private = re.compile(r"\b(saltar|ernst|russell|tealab|stencil_proposal|nsf|grant)\b", re.I)
+        # Public text saved as fetched: one of pystencils' authors.
+        public = {"tools/bibtool/fixtures/cff-pystencils.cff":
+                  ("family-names: Ernst", "dominik.ernst@fau.de")}
         for path, data in helpers.tree(helpers.EXAMPLE).items():
-            self.assertIsNone(private.search(data.decode("utf-8")), path)
+            text = data.decode("utf-8")
+            for ok in public.get(path, ()):
+                self.assertIn(ok, text, path)
+                text = text.replace(ok, "")
+            self.assertIsNone(private.search(text), path)
 
 
 class CheckTest(unittest.TestCase):
     def test_check_passes_on_example(self):
         code, out = helpers.sync(helpers.EXAMPLE, "--check")
         self.assertEqual(code, 0, out)
-        self.assertIn("12 managed file(s) match", out)
+        self.assertIn("52 managed file(s) match", out)
 
     def test_check_fails_after_a_managed_file_is_edited(self):
         root = helpers.copy_example(self)
@@ -357,6 +364,24 @@ class RenderTest(unittest.TestCase):
             code, out = helpers.sync(root, "--from", helpers.REPO)
             self.assertEqual(code, 2, (change, out))
 
+    def test_bad_bibtool_settings_are_rejected(self):
+        for change in ({"bibtool": {"gitlab_host": ["gitlab.example.org"]}},
+                       {"bibtool": {"gitlab_hosts": "gitlab.example.org"}},
+                       {"bibtool": {"gitlab_hosts": [""]}},
+                       {"bibtool": {"bst": "yes"}},
+                       {"bibtool": {"user_agent": 1}},
+                       {"bibtool": {"corrections": "/etc/corrections.json"}},
+                       {"bibtool": {"corrections": "../corrections.json"}},
+                       {"bibtool": {"corrections": "tools/bibtool/bibtool.py"}},
+                       {"bibtool": []},
+                       {"components": ["process"]}):  # settings without the component
+            root = helpers.copy_example(self)
+            cfg = load(os.path.join(root, "workflow.json"))
+            cfg.update(change)
+            write(os.path.join(root, "workflow.json"), json.dumps(cfg))
+            code, out = helpers.sync(root, "--from", helpers.REPO)
+            self.assertEqual(code, 2, (change, out))
+
     def test_manifest_paths_stay_inside_the_project(self):
         for dest in ("../x", "/etc/x", "a/../../x", "workflow.json", "workflow.lock"):
             with self.assertRaises(sync_mod.Error, msg=dest):
@@ -364,11 +389,77 @@ class RenderTest(unittest.TestCase):
         sync_mod.check_dest("workflow/AGENTS.md")
 
 
+class BibtoolComponentTest(unittest.TestCase):
+    def config(self, root):
+        return load(os.path.join(root, "workflow.json"))
+
+    def resync(self, root, cfg):
+        write(os.path.join(root, "workflow.json"), json.dumps(cfg))
+        return helpers.sync(root, "--from", helpers.REPO)
+
+    def test_tool_is_copied_verbatim(self):
+        for name in ("bibtool.py", "test_bibtool.py"):
+            with open(os.path.join(helpers.REPO, "bibtool", name), "rb") as f:
+                want = f.read()
+            with open(os.path.join(helpers.EXAMPLE, "tools", "bibtool", name), "rb") as f:
+                self.assertEqual(f.read(), want, name)
+
+    def test_bst_only_when_the_project_asks(self):
+        root = helpers.copy_example(self)
+        bst = os.path.join(root, "tex", "bib", "workflow-plainnat.bst")
+        self.assertTrue(os.path.exists(bst))
+        cfg = self.config(root)
+        cfg["bibtool"]["bst"] = False
+        code, out = self.resync(root, cfg)
+        self.assertEqual(code, 0, out)
+        self.assertIn("0 written, 1 removed", out)
+        self.assertFalse(os.path.exists(bst))
+        del cfg["bibtool"]["bst"]
+        code, out = self.resync(root, cfg)
+        self.assertIn("0 written, 0 removed", out)
+        code, out = helpers.sync(root, "--check")
+        self.assertEqual(code, 0, out)
+
+    def test_run_time_settings_need_no_sync(self):
+        # bibtool reads them itself; only bst changes what sync writes.
+        root = helpers.copy_example(self)
+        cfg = self.config(root)
+        cfg["bibtool"]["gitlab_hosts"] = ["gitlab.example.org"]
+        cfg["bibtool"]["user_agent"] = "other-bibtool/1"
+        cfg["bibtool"]["corrections"] = "tex/bib/other.json"
+        write(os.path.join(root, "workflow.json"), json.dumps(cfg))
+        code, out = helpers.sync(root, "--check")
+        self.assertEqual(code, 0, out)
+        cfg["bibtool"]["bst"] = False
+        write(os.path.join(root, "workflow.json"), json.dumps(cfg))
+        code, out = helpers.sync(root, "--check")
+        self.assertEqual(code, 1, out)
+        self.assertIn("settings changed since the last sync", out)
+
+    def test_config_hash_unchanged_without_bibtool_settings(self):
+        # Projects that synced before the bibtool settings existed keep their lock.
+        cfg = {"name": "n", "owner": "o", "bib": "b.bib", "check_command": "c",
+               "components": ["process"], "ci": {"jobs": []}}
+        rendering = {k: v for k, v in cfg.items() if k != "ci"}
+        text = json.dumps(rendering, sort_keys=True, separators=(",", ":"))
+        self.assertEqual(sync_mod.config_hash(cfg), sync_mod.sha256(text.encode("utf-8")))
+
+    def test_if_names_a_setting_that_chooses_files(self):
+        self.assertTrue(sync_mod.setting({"bibtool": {"bst": True}}, "bibtool.bst"))
+        self.assertFalse(sync_mod.setting({}, "bibtool.bst"))
+        for name in ("bibtool.corrections", "name", "examples.topic"):
+            with self.assertRaises(sync_mod.Error, msg=name):
+                sync_mod.setting({}, name)
+
+
 class ManifestTest(unittest.TestCase):
     def test_every_managed_markdown_file_says_it_is_managed(self):
+        # Fixtures are exempt: they are responses saved as fetched.
         manifest = load(os.path.join(helpers.REPO, "manifest.json"))
         for comp in manifest["components"].values():
             for entry in comp["files"]:
+                if "/fixtures/" in entry["src"]:
+                    continue
                 with open(os.path.join(helpers.REPO, entry["src"]), encoding="utf-8") as f:
                     head = f.read(2000)
                 self.assertIn("managed by sally_workflow", head.lower(), entry["src"])

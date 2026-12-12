@@ -18,6 +18,9 @@ one PR containing only the sync output.
   placeholders.
 - `sync/`: `sync.py` and `ci.py` (vendored into projects as
   `tools/workflow/`), and the tests (`test_*.py`, with `helpers.py`).
+- `bibtool/`: `bibtool.py`, `test_bibtool.py` and `fixtures/` (vendored
+  as `tools/bibtool/`; `__init__.py` is not), and `workflow-plainnat.bst`.
+  bibtool reads a project's settings from `workflow.json` at run time.
 - `example/`: a project after its first sync, with neutral names. Its
   seeded files are written by hand; the rest is sync output.
 - `docs/ORIGINS.md`: every file in the repository and where it came from.
@@ -31,8 +34,8 @@ one PR containing only the sync output.
    wording goes in an example slot with a neutral default.
 2. **Keep `docs/ORIGINS.md` current.** A file added, moved or taken from
    a project gets its row in the same change.
-3. **Keep `example/` rendered.** After changing `process/`, `sync/` or
-   `manifest.json`, commit the change, then run
+3. **Keep `example/` rendered.** After changing `process/`, `sync/`,
+   `bibtool/` or `manifest.json`, commit the change, then run
    `python3 sync/sync.py --root example --from .` and commit the result.
    The lock must name a clean commit (`--check` fails on `-dirty`), so the
    example is rendered from the committed sources; the tests fail

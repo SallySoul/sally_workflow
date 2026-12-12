@@ -25,9 +25,13 @@ section with what the project is, who owns it and what it values. See
 - `prompts/`: the owner's original requests; background context only.
 - `src/`, `tests/`: the code and its tests.
 - `scripts/`: helper scripts.
+- `tex/bib/example.bib`: the one bibliography. Entries are fetched with
+  `python3 tools/bibtool/bibtool.py add`, never written by hand;
+  `tex/bib/corrections.json` is the project's corrections table.
 - `workflow/`, `.claude/skills/`, `design_docs/_*template.md`,
-  `tools/workflow/`: managed by sally_workflow (`workflow.lock` lists
-  them); `workflow.json` holds this project's settings and CI jobs.
+  `tools/workflow/`, `tools/bibtool/`, `tex/bib/workflow-plainnat.bst`:
+  managed by sally_workflow (`workflow.lock` lists them); `workflow.json`
+  holds this project's settings and CI jobs.
 
 ## Conventions
 

@@ -53,16 +53,31 @@ now name `workflow/AGENTS.md`, "Pull requests".
 | `sync/ci.py` | New; its interface, job selection, logs, summary line and `--status` follow ernst `scripts/ci.sh`, without that script's jobs |
 | `sync/__init__.py`, `sync/helpers.py`, `sync/test_sync.py`, `sync/test_ci.py` | New |
 
+## bibtool component (`bibtool/`)
+
+Taken on 2026-12-12 from SALTAR `8ee6c85` and ernst `c3091ff`
+(`tools/bibtool/`, `tex/bib/`).
+
+| File | Origin |
+|---|---|
+| `bibtool/bibtool.py` | SALTAR `tools/bibtool/bibtool.py` (a superset of ernst's: the corrections, `@inbook` to `@incollection`, repeated-series, venue-case, series-form and split-initial conversions, and software entries without `howpublished`); ernst's MPCDF GitLab host became configuration. New: the managed-file line, the "Configuration" section and its code (`workflow.json`'s `bib` and `bibtool` read at run time), the corrections table read from a project file instead of the `CORRECTIONS` dict (whose SALTAR rows stay in SALTAR), the neutral default user agent; the pointer to the projects' `latex-foundation.md` removed |
+| `bibtool/test_bibtool.py` | SALTAR `tools/bibtool/test_bibtool.py`; ernst's `test_mpcdf_user_namespace` (as `test_configured_host_user_namespace`) and its `gitlab.example.org` case of `test_unknown_host_refused`; new: the managed-file line, the load by path, `ConfigTest` and `ProjectConfigTest` |
+| `bibtool/fixtures/*` | SALTAR and ernst `tools/bibtool/fixtures/` (identical in both): public responses saved as fetched, so without the managed-file line |
+| `bibtool/workflow-plainnat.bst` | SALTAR `tex/bib/saltar-plainnat.bst` (TeX Live 2025 `plainnat.bst` with three changes), renamed, its header and change markers neutral. Licensed under the LPPL, as its header says, not MIT |
+| `bibtool/__init__.py` | New (empty; lets `unittest discover` find the tests here; not vendored) |
+
 ## Example project (`example/`)
 
 | File | Origin |
 |---|---|
 | `example/AGENTS.md`, `CLAUDE.md`, `README.md`, `.gitignore`, `workflow.json` | New (seeded files, written by hand) |
+| `example/tex/bib/example.bib` | Written by `bibtool add` from the saved fixture `doi-shewchuk1997.bib` (offline), not by hand |
+| `example/tex/bib/corrections.json` | New (an empty corrections table) |
 | `example/design_docs/README.md`, `design_docs/reports/README.md`, `design_docs/architecture.md` | New (seeded files); their table headings follow SALTAR's and ernst's indexes |
 | `example/design_docs/{proposals,decisions,archive}/.gitkeep`, `example/prompts/.gitkeep` | New |
 | `example/src/__init__.py`, `src/greet.py`, `tests/__init__.py`, `tests/test_greet.py`, `scripts/greet.sh` | New (a stand-in for a project's code, so its CI jobs have something to run) |
 | `example/workflow.lock` | Sync output |
-| `example/workflow/*.md`, `design_docs/_*template.md`, `.claude/skills/*/SKILL.md`, `tools/workflow/sync.py`, `tools/workflow/ci.py` | Sync output, rendered from `process/` and `sync/` |
+| `example/workflow/*.md`, `design_docs/_*template.md`, `.claude/skills/*/SKILL.md`, `tools/workflow/sync.py`, `tools/workflow/ci.py`, `tools/bibtool/**`, `tex/bib/workflow-plainnat.bst` | Sync output, rendered from `process/`, `sync/` and `bibtool/` |
 
 ## Private content
 
