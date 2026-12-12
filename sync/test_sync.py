@@ -71,7 +71,7 @@ class CheckTest(unittest.TestCase):
     def test_check_passes_on_example(self):
         code, out = helpers.sync(helpers.EXAMPLE, "--check")
         self.assertEqual(code, 0, out)
-        self.assertIn("50 managed file(s) match", out)
+        self.assertIn("82 managed file(s) match", out)  # 50 + the tex component's 32
 
     def test_check_fails_after_a_managed_file_is_edited(self):
         root = helpers.copy_example(self)
