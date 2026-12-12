@@ -65,8 +65,9 @@ only superseded.
 A gate is you reading a step's result. At each one the session gives you,
 in its final message:
 
-- what to read (the rendered artifact: a PDF and its build command, a results table, the public API; and how to
-  build it) and what it wants you to decide;
+- what to read (the rendered artifact:
+  a PDF and its build command, a results table, the public API;
+  and how to build it) and what it wants you to decide;
 - what the deciding check and an independent fresh-context read found;
 - what was checked only by machine, and what could not run on this
   machine.
@@ -106,9 +107,14 @@ goes through its long-form gate before the others begin theirs.
 ## Checks
 
 ```sh
-python3 tools/workflow/ci.py                  # the jobs this branch's changes need
-python3 tools/workflow/ci.py --list      # which jobs those are
-python3 tools/workflow/ci.py --all       # every job
-python3 tools/workflow/ci.py --status    # run them, post the result on the pushed commit
-python3 tools/workflow/sync.py --check   # the managed files are unedited
+# the jobs this branch's changes need
+python3 tools/workflow/ci.py
+# which jobs those are
+python3 tools/workflow/ci.py --list
+# every job
+python3 tools/workflow/ci.py --all
+# run them, post the result on the pushed commit
+python3 tools/workflow/ci.py --status
+# the managed files are unedited
+python3 tools/workflow/sync.py --check
 ```
