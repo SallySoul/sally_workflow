@@ -73,8 +73,8 @@ that the branch's changes need; `--help` says more.
 /usr/bin/python3 -m unittest discover -v
 ```
 
-After changing a file under `process/` or `sync/`, re-render the example
-and commit it with the change:
+After changing a file under `process/` or `sync/`, commit it, then
+re-render the example from that clean commit and commit the result:
 
 ```sh
 python3 sync/sync.py --root example --from .

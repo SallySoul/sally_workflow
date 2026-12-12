@@ -1,18 +1,18 @@
 {
   "config": "sha256:ff11c70a56944a77642afd8c8b77a31ed32f70ab62b21220deb395ddcdb4af67",
   "files": {
-    ".claude/skills/implement-proposal/SKILL.md": "sha256:29144a2b3e27b805ee0deef7401bc428fdb92211722a6759201a2dd388f60a06",
+    ".claude/skills/implement-proposal/SKILL.md": "sha256:08c42ddd5225e9966bf5026c8173297b08160f2ff792ddac638bb2413f5d9578",
     ".claude/skills/tex-topic/SKILL.md": "sha256:e5145c9094411fbfad9e2838789972e2149e9bd0208dee762d5da52201e04f23",
-    "design_docs/_investigation-template.md": "sha256:f4e31d9fea52bf584b78af7db7e68c0eda8de88c26c0b222b5b1819576d6595f",
-    "design_docs/_plan-template.md": "sha256:413576a7a84caae7004c80bccbed7f6f4e356fd1ac5da2bdaa5f828056dc5a16",
-    "design_docs/_related-work-template.md": "sha256:1d8e34c647b70017fb13fec5551421d3db927aceadce349b5c2baf9c8bb26a64",
-    "design_docs/_template.md": "sha256:1c3ee9dd7fe008c58be335a6088779c754279e17d768467783e75a1816e5b34f",
-    "design_docs/_writing-template.md": "sha256:1f82276880c00d8b1b61c9054863cd15438f001b7ec8135a98290494090784c1",
-    "tools/workflow/ci.py": "sha256:d027d163ac0d4575342d9dde778dac4e2e9feb6ca52fb0940d87c230ce31a9a0",
-    "tools/workflow/sync.py": "sha256:eae9e0fe622a8e15fb7c00969cb4912908af16a650cc5c974d84b90c63d8cb32",
+    "design_docs/_investigation-template.md": "sha256:4db332869c62ec01058af5b67d2b41bec83b787aaaff79d45517e0a054a14ada",
+    "design_docs/_plan-template.md": "sha256:2e2198e3ec34daa5b7b1ef0db7c752c33bbae855353e7993cd2121d2fd3d139a",
+    "design_docs/_related-work-template.md": "sha256:d6de1b457a96fe70ac23027d64319fcab0e32978fa8ae97a0321574f316ecb13",
+    "design_docs/_template.md": "sha256:67619fe12a7e8171eeabf9db96b81dbbabaae8e14fa8956c3711054656e8ec0c",
+    "design_docs/_writing-template.md": "sha256:694526007e490813b8a97cc6da129da35e6098d02700d312c676ba0621a1c3ea",
+    "tools/workflow/ci.py": "sha256:641c67937a2d34c23803b57196b19b010f4e8ba056e0afee08e071dea02b1ad2",
+    "tools/workflow/sync.py": "sha256:ae65e594544be019aab4bf6ac931d94bf789274ddf91fdecf2a5c20b223bed77",
     "workflow/AGENTS.md": "sha256:9c381a607456800089cdd0a6c1214dcb84fad60efd2ab910d829b1f66dbadfa2",
-    "workflow/README.md": "sha256:9a012ef58f6c057151c5693afbc0e2b78cabe2ec9453b21c50b00c2ed6d7df62",
+    "workflow/README.md": "sha256:067f844948dc15d06a732046221b6e6cb934ce34273f3464aface1e9ba7e7aff",
     "workflow/design_docs.md": "sha256:061173b93593e03cdbbe656df73d4b51752cb2b05a40b39da0ba0334a7b8bab4"
   },
-  "rev": "2fa39b846b71431354dbc9da322370a2fd1b8a47"
+  "rev": "33ecb10906359fcae25c8ff4a47f1a8bf901be80-dirty"
 }

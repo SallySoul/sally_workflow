@@ -17,8 +17,9 @@ design_docs/proposals/<name>-investigation.md. Delete these comments. -->
 - **Author(s):** {{owner}} (owner); drafted by Claude
 - **Created:** YYYY-MM-DD
 - **Last updated:** YYYY-MM-DD
-- **Related:** the roadmap item, if any; what this unblocks; the reports and
-  proposals it reads
+- **Related:** what this unblocks; the proposals, reports and results it
+  reads; the original request (a file in `prompts/`, or
+  "interview, YYYY-MM-DD")
 
 ## Decisions
 
@@ -30,8 +31,8 @@ a decision until a row here says so. -->
 
 ## Question
 
-One paragraph: the question, who needs the answer (which roadmap items or
-proposals), and what they cannot do without it.
+One paragraph: the question, who needs the answer (which proposals or
+steps), and what they cannot do without it.
 
 ## Options
 
@@ -49,7 +50,9 @@ rule out is not yet a question. -->
 
 What was run or read, on which machine and revisions, with the commands
 or the program, so the findings can be reproduced. Throwaway code goes in
-`build/` or is quoted here; it is not added to the source tree.
+`build/` or is quoted here; it is not added to the source tree. A
+measurement meant to be kept goes where the project keeps results
+(`AGENTS.md`, "Layout"), by its rules.
 
 ## Findings
 
@@ -60,13 +63,13 @@ What was found, each finding with its evidence. Separate what was
 ## Recommendation
 
 The option recommended and why, the conditions under which the
-recommendation would change, and what it implies for the items it
+recommendation would change, and what it implies for the work it
 unblocks. Conclusions that rest on a proposal not yet accepted are marked
 "provisional".
 
 ## Follow-ups
 
-Changes this finding asks of other documents (a roadmap entry, a report
+Changes this finding asks of other documents (a proposal's step, a report
 correction, an ADR to write), each either done in the same PR or listed
 here.
 

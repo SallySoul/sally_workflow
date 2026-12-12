@@ -70,10 +70,11 @@ line and decisions in a "Decision log".
 A gate is you reading a step's result. At each one the session gives you,
 in its final message:
 
-- what to read (the rendered PDF or other artifact, and how to build it)
-  and what it wants you to decide;
+- what to read (the rendered artifact: {{ex.owner_reads}}; and how to
+  build it) and what it wants you to decide;
 - what the deciding check and an independent fresh-context read found;
-- what was checked only by machine.
+- what was checked only by machine, and what could not run on this
+  machine.
 
 PR descriptions are two or three lines, ending with the summary line of
 `{{check_command}}`; you should not need to open one to review. You

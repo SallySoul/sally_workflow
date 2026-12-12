@@ -111,7 +111,8 @@ How the search setup above is carried out in step 1:
 - **Selection:** a work is kept when its abstract shows it fits the
   scope above; prefer the version of record (a DOI).
 - **Software:** repositories that implement a technique in scope are
-  wanted too; GitHub ones go in with `bib-add URL=…`.
+  wanted too; ones on GitHub or an allowed GitLab host go in with
+  `bib-add URL=…`.
 - **Search log:** step 1 records under Step notes the seeds, which works were
   chased in which direction, and what was dropped and why.
 

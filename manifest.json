@@ -34,9 +34,10 @@
     "design_kinds": "a component, an algorithm, a tool",
     "parts": "a component, an algorithm, later work",
     "audience": "a conference paper in the field",
-    "deciding_check": "a result against a stated tolerance, a build, a lint",
+    "deciding_check": "a result against a stated tolerance, a build, a lint, a benchmark",
     "owner_reads": "a PDF and its build command, a results table, the public API",
     "unreachable_goal": "an editing step that cannot shorten, a new path that cannot match the reference",
-    "topic": "example-topic"
+    "topic": "example-topic",
+    "other_machine": "a cluster, a GPU"
   }
 }

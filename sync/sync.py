@@ -15,12 +15,16 @@ diff, so the edit is taken upstream first; --force overwrites them anyway,
 which the first sync of an existing project needs.
 
 --check is offline. It fails if workflow.json's rendering settings changed
-since the last sync, or if a managed file is missing or differs from the
-hash in the lock. CI runs it (tools/workflow/ci.py, job `workflow`).
+since the last sync, if a managed file is missing or differs from the hash
+in the lock, or if the lock's commit is not a clean commit of the source
+("-dirty": rendered from uncommitted files). CI runs it
+(tools/workflow/ci.py, job `workflow`).
 
 Sync writes only the files the manifest names, and removes only files
-that an earlier sync wrote and that are unedited. It never commits,
-pushes or opens a PR.
+that an earlier sync wrote and that are unedited. Every path, in the
+manifest or in the lock, must be a plain relative path inside the project
+and not workflow.json or workflow.lock; otherwise sync writes nothing,
+even with --force. It never commits, pushes or opens a PR.
 
 Standard library only; runs under macOS's /usr/bin/python3 (3.9).
 
@@ -127,6 +131,10 @@ def load_lock(root):
     lock = load_json(path, LOCK)
     if not isinstance(lock, dict) or not isinstance(lock.get("files"), dict):
         raise Error("%s has no files table" % LOCK)
+    for dest, digest in lock["files"].items():
+        check_dest(dest, LOCK)
+        if not isinstance(digest, str):
+            raise Error("%s: the hash of %s is not a string" % (LOCK, dest))
     return lock
 
 
@@ -135,15 +143,30 @@ def dump_lock(lock):
 
 
 def read_bytes(path):
+    """The file's bytes, None if there is none; a directory is an error."""
+    if os.path.isdir(path):
+        raise Error("%s is a directory, where a managed file belongs" % path)
     try:
         with open(path, "rb") as f:
             return f.read()
     except FileNotFoundError:
         return None
+    except NotADirectoryError:
+        raise Error("a parent of %s is a file, where a directory belongs" % path)
 
 
-def check_dest(dest):
+def inside(root, dest):
+    """Refuse a path that leaves the project through a symbolic link."""
+    real_root = os.path.realpath(root)
+    real = os.path.realpath(os.path.join(root, dest))
+    if not real.startswith(real_root + os.sep):
+        raise Error("%s leads outside the project (%s)" % (dest, real))
+
+
+def check_dest(dest, where="the manifest"):
     """A managed path must stay inside the project and off its settings."""
+    if not isinstance(dest, str) or not dest:
+        raise Error("%s names a path sync may not write: %r" % (where, dest))
     norm = os.path.normpath(dest)
     if (
         os.path.isabs(dest)
@@ -152,7 +175,7 @@ def check_dest(dest):
         or "\\" in dest
         or dest in (CONFIG, LOCK)
     ):
-        raise Error("manifest names a path sync may not write: %r" % dest)
+        raise Error("%s names a path sync may not write: %r" % (where, dest))
 
 
 # --- Rendering ---------------------------------------------------------
@@ -291,6 +314,8 @@ def sync(root, src, rev, force, out=sys.stdout):
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
+    for dest in set(rendered) | set(locked):
+        inside(root, dest)
     writes, removes, blocked = [], [], []
     for dest in sorted(rendered):
         new = rendered[dest]
@@ -348,11 +373,18 @@ def check(root, out=sys.stdout):
         out.write("sync --check: no %s; run sync --from first.\n" % LOCK)
         return 1
     problems = []
+    rev = str(lock.get("rev", ""))
+    if not rev or rev.endswith("-dirty") or rev == "unknown":
+        problems.append(
+            "%s: rev %r is not a commit of sally_workflow; sync again from a "
+            "committed source" % (LOCK, rev)
+        )
     if lock.get("config") != config_hash(config):
         problems.append(
             "%s: settings changed since the last sync; run sync --from" % CONFIG
         )
     for dest, want in sorted(lock["files"].items()):
+        inside(root, dest)
         data = read_bytes(os.path.join(root, dest))
         if data is None:
             problems.append("%s: missing" % dest)

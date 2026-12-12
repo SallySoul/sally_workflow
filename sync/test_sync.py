@@ -3,6 +3,7 @@
 import json
 import os
 import re
+import shutil
 import unittest
 
 from sync import helpers
@@ -88,6 +89,19 @@ class CheckTest(unittest.TestCase):
         code, out = helpers.sync(root, "--check")
         self.assertEqual(code, 1, out)
         self.assertIn("settings changed since the last sync", out)
+
+    def test_check_fails_on_a_lock_from_uncommitted_source(self):
+        root = helpers.copy_example(self)
+        lock = load(os.path.join(root, "workflow.lock"))
+        lock["rev"] += "-dirty"
+        write(os.path.join(root, "workflow.lock"), json.dumps(lock))
+        code, out = helpers.sync(root, "--check")
+        self.assertEqual(code, 1, out)
+        self.assertIn("is not a commit of sally_workflow", out)
+
+    def test_example_lock_names_a_clean_commit(self):
+        lock = load(os.path.join(helpers.EXAMPLE, "workflow.lock"))
+        self.assertRegex(lock["rev"], r"^[0-9a-f]{40}$")
 
     def test_check_ignores_ci_jobs(self):
         root = helpers.copy_example(self)
@@ -195,6 +209,61 @@ class RefuseTest(unittest.TestCase):
         self.assertIn(head.strip(), out)
         lock = load(os.path.join(root, "workflow.lock"))
         self.assertEqual(lock["rev"], head.strip())
+
+
+class UnsafeLockTest(unittest.TestCase):
+    """A lock naming a path outside the managed tree stops sync cold."""
+
+    def bad_lock(self, dest):
+        """A copy of example/ whose lock also lists `dest`, with the hash
+        of what is there now, so that only the path check stops sync from
+        removing it as a file no longer managed."""
+        root = helpers.copy_example(self)
+        outside = os.path.join(os.path.dirname(root), "outside.txt")
+        write(outside, "not the project's\n")
+        with open(os.path.normpath(os.path.join(root, dest)), "rb") as f:
+            digest = sync_mod.sha256(f.read())
+        lock = load(os.path.join(root, "workflow.lock"))
+        lock["files"][dest] = digest
+        write(os.path.join(root, "workflow.lock"), json.dumps(lock))
+        return root, outside
+
+    def test_lock_paths_are_validated(self):
+        for dest in ("../outside.txt", "workflow.json"):
+            for force in ((), ("--force",)):
+                root, outside = self.bad_lock(dest)
+                before = helpers.tree(os.path.dirname(root))
+                code, out = helpers.sync(root, "--from", helpers.REPO, *force)
+                self.assertEqual(code, 2, (dest, force, out))
+                self.assertIn("workflow.lock names a path sync may not write", out)
+                self.assertEqual(helpers.tree(os.path.dirname(root)), before, (dest, force))
+                self.assertTrue(os.path.exists(outside))
+                code, out = helpers.sync(root, "--check")
+                self.assertEqual(code, 2, (dest, out))
+
+    def test_a_directory_where_a_managed_file_belongs_is_an_error(self):
+        root = helpers.copy_example(self)
+        path = os.path.join(root, "workflow", "README.md")
+        os.remove(path)
+        os.mkdir(path)
+        code, out = helpers.sync(root, "--from", helpers.REPO)
+        self.assertEqual(code, 2, out)
+        self.assertIn("is a directory, where a managed file belongs", out)
+        self.assertNotIn("Traceback", out)
+        code, out = helpers.sync(root, "--check")
+        self.assertEqual(code, 2, out)
+        self.assertNotIn("Traceback", out)
+
+    def test_a_symbolic_link_out_of_the_project_is_refused(self):
+        root = helpers.copy_example(self)
+        elsewhere = os.path.join(os.path.dirname(root), "elsewhere")
+        os.mkdir(elsewhere)
+        shutil.rmtree(os.path.join(root, "workflow"))
+        os.symlink(elsewhere, os.path.join(root, "workflow"))
+        code, out = helpers.sync(root, "--from", helpers.REPO, "--force")
+        self.assertEqual(code, 2, out)
+        self.assertIn("leads outside the project", out)
+        self.assertEqual(os.listdir(elsewhere), [])
 
 
 class RenderTest(unittest.TestCase):

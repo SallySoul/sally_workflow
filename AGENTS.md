@@ -32,8 +32,11 @@ one PR containing only the sync output.
 2. **Keep `docs/ORIGINS.md` current.** A file added, moved or taken from
    a project gets its row in the same change.
 3. **Keep `example/` rendered.** After changing `process/`, `sync/` or
-   `manifest.json`, run `python3 sync/sync.py --root example --from .`
-   and commit the result with the change; the tests fail otherwise.
+   `manifest.json`, commit the change, then run
+   `python3 sync/sync.py --root example --from .` and commit the result.
+   The lock must name a clean commit (`--check` fails on `-dirty`), so the
+   example is rendered from the committed sources; the tests fail
+   otherwise.
 4. **Standard library only**, and everything runs under macOS's
    `/usr/bin/python3` (3.9: no `tomllib`, no `match`, no `X | Y` types).
 5. **Sync never writes outside the manifest's paths**, never edits inside

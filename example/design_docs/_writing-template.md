@@ -136,16 +136,18 @@ long→long and short→short. No claim changes.
 Each step is one PR and ends at an owner gate (`tex/WORKFLOW.md`,
 "Gates"): the owner reads the rendered PDF, and the approval is recorded
 under Decisions. The step's own PR ticks it and adds its PR number.
+Numbers follow the workflow's stages; a design write-up has no stage 6.
 
-- [ ] **1. Reference list.** §3; add the topic to `architecture.md`
+- [ ] **Step 1: Reference list.** §3; add the topic to `architecture.md`
   ("Writing"). **Owner review.**
-- [ ] **2. Code** (optional; delete if none). **Review.**
-- [ ] **3. Long form.** §4, citing only approved keys; independent read
-  before hand-over. **Owner review.**
-- [ ] **4. Short form.** §5, from the approved long form; independent
-  read. **Owner review.**
-- [ ] **5. Redundancy pass** (optional). §6. **Owner reviews the diff.**
-- [ ] **6. Hand-over.** Status Implemented; update the index.
+- [ ] **Step 2: Code** (optional; delete if none). **Review.**
+- [ ] **Step 3: Long form.** §4, citing only approved keys; independent
+  read before hand-over. **Owner review.**
+- [ ] **Step 4: Short form.** §5, from the approved long form;
+  independent read. **Owner review.**
+- [ ] **Step 5: Redundancy pass** (optional). §6. **Owner reviews the
+  diff.**
+- [ ] **Step 7: Hand-over.** Status Implemented; update the index.
 
 ## Step notes
 

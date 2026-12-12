@@ -83,7 +83,8 @@ for a roadmap. -->
 
 <!-- One PR each. For every step: what done means, the command that
 decides it where one exists, and what the owner reads at its gate (a
-rendered document rather than a diff, where there is one). Merge steps
+rendered document, figure or table rather than a diff, where there is
+one). Merge steps
 that a command alone decides, so each gate is one the owner has time to
 read. The step's own PR ticks it and adds its PR number. -->
 
@@ -102,8 +103,8 @@ and what was left undone. A roadmap fills it in per milestone. -->
 
 <!-- What a step found that a later reader needs and the diff does not
 show: works left out and why, failed fetches, values checked by hand and
-against what, claims not verified, a place where the plan turned out
-wrong, known leftovers. One dated entry per step, added in that step's
+against what, claims not verified, a check that could not run here and
+why, a place where the plan turned out wrong, known leftovers. One dated entry per step, added in that step's
 PR; a few lines each. This replaces long PR descriptions
 (workflow/AGENTS.md, "Pull requests"). -->
 

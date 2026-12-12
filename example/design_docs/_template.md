@@ -74,13 +74,14 @@ Memory use, parallelism and scaling: what changes with problem size and core cou
 ## Validation
 
 How will we know it works? Tests, a comparison with a reference implementation, benchmarks. Give the
-commands: `/implement-proposal` runs them at each step's gate.
+commands and the tolerances: `/implement-proposal` runs them at each step's gate.
 
 ## Implementation steps
 
 <!-- One PR each. For every step: what done means, the command that
-decides it where one exists, and what the owner reads at its gate. Merge
-steps that a command alone decides. The step's own PR ticks it and adds
+decides it where one exists, and what the owner reads at its gate (a
+figure, a results table, the rendered docs, rather than only a diff).
+Merge steps that a command alone decides. The step's own PR ticks it and adds
 its PR number. -->
 
 - [ ] **1. ...** *Done:* ... *Check:* `...` *Owner reads:* ...
@@ -94,8 +95,8 @@ measured, and what was left undone. -->
 
 <!-- What a step found that a later reader needs and the diff does not
 show: works left out and why, failed fetches, values checked by hand and
-against what, claims not verified, a place where the plan turned out
-wrong, known leftovers. One dated entry per step, added in that step's
+against what, claims not verified, a check that could not run here and
+why, a place where the plan turned out wrong, known leftovers. One dated entry per step, added in that step's
 PR; a few lines each. This replaces long PR descriptions
 (workflow/AGENTS.md, "Pull requests"). -->
 

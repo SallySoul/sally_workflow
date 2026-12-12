@@ -19,6 +19,11 @@ Jobs:
              in the path from the project root); its commands run in order
              from the project root, and the first that fails ends the job.
 
+The project is the nearest directory at or above the current one that
+holds workflow.json; it may be a subdirectory of its git repository, and
+then only changes inside it count. --all and named jobs cannot be
+combined.
+
 "Changes" are everything since the merge base with origin/main (or
 --base <rev>), uncommitted and untracked files included. It does not
 fetch, so run `git fetch` first; it says if the branch is behind. A change
@@ -30,8 +35,9 @@ to paste into the PR. Exit status: 0 if every job passed, 1 if one
 failed, 2 for a usage or configuration error.
 
 --status posts that result as the commit status `local-ci` (through `gh`),
-so the PR shows it. It requires a clean tree whose HEAD is pushed, and
-chooses the jobs itself (or --all).
+so the PR shows it. It requires `gh`, a clean tree whose HEAD is pushed,
+and chooses the jobs itself (or --all). If posting fails, it says so and
+exits 2.
 
 Standard library only; runs under macOS's /usr/bin/python3 (3.9).
 """
@@ -42,6 +48,7 @@ import os
 import platform
 import re
 import shlex
+import shutil
 import subprocess
 import sys
 import time
@@ -145,12 +152,25 @@ def git(root, *args):
     return r.stdout
 
 
+def find_root(start):
+    """The nearest directory at or above `start` holding workflow.json."""
+    d = os.path.abspath(start)
+    while True:
+        if os.path.isfile(os.path.join(d, CONFIG)):
+            return d
+        parent = os.path.dirname(d)
+        if parent == d:
+            raise Error("no %s here or in a parent directory" % CONFIG)
+        d = parent
+
+
 def changed_paths(root, base):
+    """Changed paths relative to the project root, and only those inside it."""
     merge_base = git(root, "merge-base", base, "HEAD")
     if merge_base is None:
         raise Error("no merge base with %s (try --base <rev> or --all)" % base)
-    tracked = git(root, "diff", "--name-only", merge_base.strip()) or ""
-    untracked = git(root, "ls-files", "--others", "--exclude-standard") or ""
+    tracked = git(root, "diff", "--name-only", "--relative", merge_base.strip(), "--") or ""
+    untracked = git(root, "ls-files", "--others", "--exclude-standard", "--", ".") or ""
     return [p for p in (tracked + untracked).splitlines() if p]
 
 
@@ -190,7 +210,8 @@ def main(argv=None, out=sys.stdout):
                    help="post the result as the commit status local-ci (needs gh)")
     p.add_argument("--base", default="origin/main",
                    help="compare with the merge base with this revision (default origin/main)")
-    p.add_argument("--root", help="project root (default: the git top level)")
+    p.add_argument("--root",
+                   help="project root (default: nearest directory with workflow.json)")
     args = p.parse_args(argv)
     try:
         return run(args, out)
@@ -202,10 +223,11 @@ def main(argv=None, out=sys.stdout):
 def run(args, out):
     if args.status and args.jobs:
         raise Error("--status cannot be used with named jobs: it would pass the commit on those alone")
-    root = args.root or (git(".", "rev-parse", "--show-toplevel") or "").strip()
-    if not root:
-        raise Error("not in a git repository")
-    root = os.path.abspath(root)
+    if args.all and args.jobs:
+        raise Error("--all cannot be used with named jobs: name the jobs, or use --all alone")
+    root = os.path.abspath(args.root) if args.root else find_root(os.getcwd())
+    if git(root, "rev-parse", "--show-toplevel") is None:
+        raise Error("%s is not in a git repository" % root)
     cfg_path = os.path.join(root, CONFIG)
     try:
         with open(cfg_path, encoding="utf-8") as f:
@@ -221,8 +243,10 @@ def run(args, out):
         return 0
 
     sha = (git(root, "rev-parse", "HEAD") or "").strip() or "no-commit"
-    dirty = " + uncommitted changes" if (git(root, "status", "--porcelain") or "") else ""
+    dirty = " + uncommitted changes" if (git(root, "status", "--porcelain", "--", ".") or "") else ""
     if args.status:
+        if shutil.which("gh") is None:
+            raise Error("--status needs gh (https://cli.github.com), which is not on PATH")
         if dirty:
             raise Error("--status needs a clean tree: commit first")
         if not (git(root, "branch", "-r", "--contains", sha) or "").strip():
@@ -252,7 +276,7 @@ def run(args, out):
 
     # A job that wrote to the tree tested something other than HEAD.
     if not dirty:
-        after = git(root, "status", "--short") or ""
+        after = git(root, "status", "--short", "--", ".") or ""
         if after:
             out.write("\nnote: a job changed the working tree:\n" + after)
 
@@ -267,12 +291,18 @@ def run(args, out):
     if args.status:
         state = "failure" if failed else "success"
         ran = " ".join(j.name for j in chosen) or "no job needed"
-        subprocess.run(
-            ["gh", "api", "-X", "POST", "repos/{owner}/{repo}/statuses/%s" % sha,
-             "-f", "state=%s" % state, "-f", "context=local-ci",
-             "-f", "description=%s: %s" % (result, " ".join(failed) or ran)],
-            cwd=root, check=True, stdout=subprocess.DEVNULL,
-        )
+        try:
+            r = subprocess.run(
+                ["gh", "api", "-X", "POST", "repos/{owner}/{repo}/statuses/%s" % sha,
+                 "-f", "state=%s" % state, "-f", "context=local-ci",
+                 "-f", "description=%s: %s" % (result, " ".join(failed) or ran)],
+                cwd=root, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True,
+            )
+        except OSError as e:
+            raise Error("could not run gh to post the commit status: %s" % e)
+        if r.returncode != 0:
+            raise Error("gh could not post the commit status local-ci (exit %d): %s"
+                        % (r.returncode, r.stderr.strip()))
         out.write("posted commit status local-ci=%s on %s\n" % (state, sha[:9]))
     return 1 if failed else 0
 
