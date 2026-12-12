@@ -484,7 +484,7 @@ class TexComponentTest(unittest.TestCase):
         files = self.render(cfg)
         self.assertIn(b"\\bibliographystyle{workflow-plainnat}",
                       files["tex/preamble/shard-driver.tex"])
-        self.assertIn(b"sync writes it because", files["tex/AGENTS.md"])
+        self.assertIn(b"`bib/workflow-plainnat.bst` is `plainnat`", files["tex/AGENTS.md"])
         cfg["bibtool"]["bst"] = False
         files = self.render(cfg)
         self.assertIn(b"\\bibliographystyle{plainnat}", files["tex/preamble/shard-driver.tex"])
