@@ -1734,12 +1734,31 @@ class WebSourceTest(unittest.TestCase):
             ("talk", {"pdf": None, "notes": "notes/shader/NOTES.md"}, "only for --manual webpage"),
             ("webpage", {"url": "https://www.shadertoy.com/user/testuser"}, "/view/<id>"),
             ("webpage", {"url": "https://shadertoy.com/view/4ttSWf?x=1"}, "/view/<id>"),
+            ("webpage", {"url": "https://shadertoy.com:abc/view/4ttSWf"}, "/view/<id>"),
+            ("webpage", {"url": "https://www.shadertoy.com:8080/view/4ttSWf"}, "/view/<id>"),
+            ("webpage", {"author": None}, "needs --author"),
+            ("webpage", {"title": None}, "needs --title"),
+            ("webpage", {"url": None}, "needs --url"),
+            ("talk", {"author": None}, "needs --author"),
+            ("talk", {"title": None}, "needs --title"),
+            ("talk", {"url": None}, "needs --url"),
             ("phdthesis", {"accessed": "2026-12-13", "school": "S"}, "--accessed is not a field"),
         ]
         for kind, kw, msg in cases:
             with self.assertRaises(bibtool.BibError, msg=(kind, kw)) as cm:
                 self.make(kind, **kw)
             self.assertIn(msg, str(cm.exception), (kind, kw))
+        # --notes off Shadertoy is refused before the site or the archive is
+        # asked.
+        self.probed = []
+        with self.assertRaises(bibtool.BibError):
+            self.make(pdf=None, notes="notes/shader/NOTES.md")
+        self.assertEqual((self.probed, self.fetcher.urls), ([], []))
+        self.assertEqual(bibtool.check_bib(bib_of(bibtool.Entry("misc", "x2020y", [
+            ("author", "{X}"), ("title", "{Y}"), ("year", "{2020}"),
+            ("url", "{https://shadertoy.com:abc/view/1}")])))[-1].split(": ", 2)[-1],
+            "a Shadertoy url must be https://www.shadertoy.com/view/<id>, got "
+            "'https://shadertoy.com:abc/view/1'")
         for path, msg in (("notes/shader/notes.md", "called NOTES.md"),
                           ("notes/../notes/shader/NOTES.md", "path from the project root"),
                           ("notes/other/NOTES.md", "names no file"),
@@ -1769,11 +1788,12 @@ class WebSourceTest(unittest.TestCase):
                       % self.wayback(gone), msg)
         self.assertIn("save a PDF of the page", msg)
         self.assertIn("OWNER_CHECKED=1", msg)
+        self.assertIn("name it in the hand-over", msg)
         e = self.make(url=gone, owner_checked=True)
         self.assertEqual(e.value("url"), gone)
         text = "\n".join(self.log)
         self.assertIn("OWNER_CHECKED=1 (--owner-checked): accepted", text)
-        self.assertIn("name this entry in the PR", text)
+        self.assertIn("name this entry in the hand-over", text)
         # A snapshot that is not a 200 does not confirm the url; nor does an
         # archive that does not answer.
         other = "https://example.org/moved/"
@@ -1787,6 +1807,23 @@ class WebSourceTest(unittest.TestCase):
             with self.assertRaises(bibtool.BibError, msg=url) as cm:
                 self.make(url=url)
             self.assertIn("cannot confirm the url", str(cm.exception))
+
+    def test_every_manual_kind_checks_alike(self):
+        # The archive fallback and OWNER_CHECKED=1 hold for a paper or a
+        # thesis as for a web page (owner, 2026-12-13).
+        copy = "https://example.org/gone/"
+        self.site[copy] = "404"
+        args = dict(pdf="p.pdf", author="Testauthor, Ann", title="Things", year="2008",
+                    url=copy, booktitle="Proceedings of Testing", fetcher=self.fetcher,
+                    prober=self.prober, log=self.log.append)
+        with self.assertRaises(bibtool.BibError) as cm:
+            bibtool.manual_entry("inproceedings", **args)
+        self.assertIn("the Internet Archive: no snapshot", str(cm.exception))
+        e = bibtool.manual_entry("inproceedings", owner_checked=True, **args)
+        self.assertEqual(e.value("url"), copy)
+        self.site[self.PAGE] = "404"
+        args.update(url=self.PAGE)
+        self.assertEqual(bibtool.manual_entry("inproceedings", **args).value("url"), self.PAGE)
 
     def test_network_error_not_sent_to_archive(self):
         self.site[self.PAGE] = "net"
@@ -1932,7 +1969,10 @@ class UnknownHostTest(unittest.TestCase):
                 ("https://www.youtube.com/watch?v=x", "videos are not cited"),
                 ("https://youtu.be/x", "videos are not cited"),
                 ("https://www.bilibili.com/video/x", "videos are not cited"),
+                ("https://bilibili.com/video/x", "videos are not cited"),
+                ("https://m.youtube.com/watch?v=x", "videos are not cited"),
                 ("https://crates.io/crates/x", "cite the crate's repository"),
+                ("https://www.crates.io/crates/x", "cite the crate's repository"),
                 ("https://example.org/page", "MANUAL=webpage or MANUAL=talk")):
             self.assertIn(want, self.refusal(url), url)
         self.assertIn("unknown host example.org", self.refusal("https://example.org/page"))

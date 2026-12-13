@@ -309,7 +309,10 @@ styles print `howpublished`, `url` and `note`. Its fields:
 
 - `AUTHOR=` as the page or slides show it; if the saved PDF prints none,
   from the site's about page, preferred when there is one, else the page's
-  `<meta name="author">`, named in the hand-over. A site with no personal
+  `<meta name="author">`, named in the hand-over. A page that answers
+  scripts with an error (iquilezles.org answers 404) is read by the owner
+  in their own browser, who saves a PDF of it (and of its about page, if
+  needed); never send the browser pane or a script past such a site. A site with no personal
   author takes a braced organisation name (`{The Khronos Group}`).
 - `TITLE=` as the page's heading or the title slide shows it; a title
   spread over several lines of a slide is joined, its words and their
@@ -329,19 +332,22 @@ styles print `howpublished`, `url` and `note`. Its fields:
   their `NOTES.md` for the shader (`NOTES=`, a path from the project
   root, recorded as `notessource`; Shadertoy pages only). If the shader's
   source lives on GitHub, cite that repository with `URL=` instead.
+- A talk with a DOI (some conference courses) goes through `DOI=`, not
+  `MANUAL=talk`.
 - A talk is cited from its slides or published notes only; one known only
   as a recording is a video, never a bibliography entry (the project's
   `STYLE-project.md` says how, if at all, one is noted).
 
 Nothing is fetched except a check that `URL=` exists (a handle through the
-Handle System's API). The site is asked once; if it answers an HTTP error
+Handle System's API). For every manual kind, theses and papers included,
+the site is asked once; if it answers an HTTP error
 (many refuse scripts), the Internet Archive's availability API is asked
 whether it holds a snapshot with status 200, and `bib-add` prints its date
 and address. **Never try to get past a site that refuses robots or
 agents** (owner, 2026-12-13). If neither confirms the URL, `bib-add`
 refuses: tell the owner, who opens it in their own browser and saves a PDF
-of it; then add the entry with `OWNER_CHECKED=1`, which `bib-add` prints,
-and name it in the PR. Read every value from the PDF's own text (or the
+of it; then add the entry with `OWNER_CHECKED=1` (any manual kind), which
+`bib-add` prints, and name it in the hand-over. Read every value from the PDF's own text (or the
 owner's notes); what the PDF does
 not print (an authors' copy may not name its venue, year or pages) may come
 from a web page such as an author's publication list, named in the hand-over with

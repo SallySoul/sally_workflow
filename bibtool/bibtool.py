@@ -330,12 +330,12 @@ received U, not that the page exists now: the PDF, read by the owner, ties
 the entry to the page. Failing both (or on a network error, which is not
 sent to the archive), `add` refuses, printing both answers: the owner
 opens U in their own browser and saves a PDF of it, and the entry is then
-added with --owner-checked (OWNER_CHECKED=1), which `add` prints and the PR
-names. One request to the site and one to the archive: nothing tries to
+added with --owner-checked (OWNER_CHECKED=1), which `add` prints and the
+hand-over names. This holds for every manual kind. One request to the site and one to the archive: nothing tries to
 get past a site's refusal of robots or agents. U is the work's landing
 page, handle or the authors' copy. Every other value is read from the PDF's own text or, for what the
 PDF does not print (an authors' copy may not name its venue, year or
-pages), from a web page the PR names, such as an author's publication
+pages), from a web page the hand-over names, such as an author's publication
 list: never from memory. `add` prints every field to check against its
 source; the PR says where each was read. The entry is written
 
@@ -2366,7 +2366,11 @@ def shadertoy_url(url):
     if (u.hostname or "").lower() not in SHADERTOY_HOSTS:
         return None
     m = SHADERTOY_PATH_RE.match(u.path.rstrip("/"))
-    if u.scheme not in ("http", "https") or not m or u.query or u.fragment or u.port:
+    try:
+        port = u.port
+    except ValueError:  # a malformed port, shadertoy.com:abc
+        port = True
+    if u.scheme not in ("http", "https") or not m or u.query or u.fragment or port:
         raise BibError("a Shadertoy url must be https://www.shadertoy.com/view/<id>, got %r"
                        % url)
     return "https://www.shadertoy.com/view/" + m.group(1)
@@ -2405,7 +2409,9 @@ def check_manual_url(url, fetcher=fetch, prober=probe, log=None, owner_checked=F
     3. otherwise the url is refused, naming both answers and the owner's
        step: the owner opens it in their own browser and saves a PDF, then
        the entry is added with `owner_checked` (--owner-checked,
-       OWNER_CHECKED=1), which is printed and named in the PR.
+       OWNER_CHECKED=1), which is printed and named in the hand-over.
+
+    This applies to every manual kind (owner, 2026-12-13).
 
     One request to the site and one to the archive's API: nothing tries to
     get past a site's refusal of robots or agents. Raises BibError."""
@@ -2463,13 +2469,13 @@ def check_manual_url(url, fetcher=fetch, prober=probe, log=None, owner_checked=F
         log("url: neither the site nor the Internet Archive confirms it:\n"
             "    the site: %s\n    the Internet Archive: %s\n"
             "url: OWNER_CHECKED=1 (--owner-checked): accepted because the owner opened it in "
-            "their own browser and saved a copy; name this entry in the PR" % (site, archive))
+            "their own browser and saved a copy; name this entry in the hand-over" % (site, archive))
         return url
     raise BibError("cannot confirm the url %s:\n    the site: %s\n    the Internet Archive: %s\n"
                    "bibtool does not try to get past a site that refuses scripts. Tell the "
                    "owner: they open the url in their own browser and save a PDF of the page "
                    "(if not done already); then add the entry again with OWNER_CHECKED=1 "
-                   "(--owner-checked), and name it in the PR" % (url, site, archive))
+                   "(--owner-checked), and name it in the hand-over" % (url, site, archive))
 
 
 def check_accessed(value):
@@ -2543,7 +2549,7 @@ def manual_entry(entry_type, pdf, author, title, year, url, booktitle=None, scho
     """An entry for a work with no record to fetch, every field given by the
     owner from the local PDF `pdf` (a basename, from check_pdf), or for a
     Shadertoy page from the owner's NOTES.md `notes` (from check_notes), or
-    from a web page the PR names, never from memory. `entry_type` is a kind
+    from a web page the hand-over names, never from memory. `entry_type` is a kind
     of MANUAL_TYPES; `url` must be confirmed (check_manual_url). A web page
     or talk is @misc with a howpublished written here, never given (its kind
     marker), and note = {Accessed <accessed>}; a web page with no `year`
@@ -2620,16 +2626,16 @@ def manual_entry(entry_type, pdf, author, title, year, url, booktitle=None, scho
         if not re.match(r"^[0-9]+(--[0-9]+)?$", pages):
             raise BibError("--pages must be N or N--M, got %r" % pages)
         fields.append(("pages", pages))
-    url = check_manual_url(url, fetcher, prober, log, owner_checked)
-    if notes is not None and shadertoy_url(url) is None:
+    if notes is not None and shadertoy_url(url) is None:  # before any request
         raise BibError("--notes is only for a Shadertoy page "
                        "(https://www.shadertoy.com/view/<id>); give --pdf for any other page")
+    url = check_manual_url(url, fetcher, prober, log, owner_checked)
     fields.append(("url", url))
     if misc:
         fields.append(("note", "Accessed " + accessed))
     source = ("the owner's notes %s" % notes) if notes is not None else ("the PDF %s" % pdf)
     log("manual @%s entry (--manual %s): no record is fetched; every field below was given "
-        "with --%s, read from %s or a page the PR names%s. Check each against its source:"
+        "with --%s, read from %s or a page the hand-over names%s. Check each against its source:"
         % (bib_type, entry_type,
            "/--".join(n for n, _ in fields if n not in ("howpublished", "note", NOTES_FIELD)),
            source, " (howpublished is written by bibtool; note is --accessed)" if misc else ""))
@@ -3006,7 +3012,7 @@ def main(argv=None):
                    "--pdf: the owner's NOTES.md for the shader, a path from the project root")
     a.add_argument("--owner-checked", action="store_true", help="with --manual: accept a url "
                    "that neither the site nor the Internet Archive confirms, after the owner "
-                   "opened it in their browser and saved a copy (printed; name it in the PR)")
+                   "opened it in their browser and saved a copy (printed; name it in the hand-over)")
     a.add_argument("--booktitle", help="with --manual inproceedings")
     a.add_argument("--pages", help="with --manual inproceedings (N--M)")
     a.add_argument("--school", help="with --manual phdthesis or mastersthesis")
