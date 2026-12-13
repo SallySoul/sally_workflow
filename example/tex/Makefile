@@ -32,8 +32,9 @@
 #                                  mastersthesis (SCHOOL=), webpage (ACCESSED=YYYY-MM-DD;
 #                                  YEAR= optional: the access year; NOTES=<NOTES.md> instead
 #                                  of PDF= for a Shadertoy page), talk (EVENT= ACCESSED=
-#                                  [MONTH=aug]); OWNER_CHECKED=1 after the owner opened a
-#                                  URL= that neither the site nor the Internet Archive confirms
+#                                  [MONTH=aug]); OWNER_CHECKED=1 (any kind) after the owner
+#                                  opened a URL= that neither the site nor the Internet
+#                                  Archive confirms; any non-empty value, even 0, means yes
 #   bib-refresh KEY=<key>          re-fetch an entry in place from its doi or arXiv eprint
 #                                  [TITLE=, SURNAME= as above; REKEY=1 lets the key change;
 #                                  an entry with a pdfsource field needs PDF= and its
@@ -117,7 +118,8 @@ check: bib-check $(SHARD_CHECKS) $(DOC_CHECKS)
 # owner's NOTES.md (a path from the project root); URL= is then the work's
 # url, only checked to exist: by the site, else by the Internet Archive's
 # availability API, else refused until the owner has opened it in their
-# browser and saved a PDF (then OWNER_CHECKED=1, printed; name it in the PR).
+# browser and saved a PDF (then OWNER_CHECKED=1, printed; name it in the
+# hand-over). Any non-empty OWNER_CHECKED= means yes, even OWNER_CHECKED=0.
 bib-add:
 	@if [ "$(words $(if $(DOI),x) $(if $(ARXIV),x) $(if $(URL),x))" != 1 ]; then \
 	  echo "usage: make bib-add DOI=<doi> | ARXIV=<id> | URL=<repository or PMLR page> [AUTHOR=<bibtex authors>] [TITLE=<title>] [PDF=<paper.pdf>] [SURNAME=<surname>]" >&2; \

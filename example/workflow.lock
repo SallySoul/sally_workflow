@@ -9,10 +9,10 @@
     "design_docs/_template.md": "sha256:e1476277102a5dc0a49f49c175097e5d47aee858d4b4450a3698b9b9bccf2ba9",
     "design_docs/_writing-template.md": "sha256:694526007e490813b8a97cc6da129da35e6098d02700d312c676ba0621a1c3ea",
     "tex/.chktexrc": "sha256:9bd0c9619acc366ed1a83edb9df315ad2bffd7f0ee7f36f41c42fad80c58e966",
-    "tex/AGENTS.md": "sha256:7207ba416c7d8cc8b340606e6945c37a728ae74f429e2356d5d3fbf4875ffd26",
+    "tex/AGENTS.md": "sha256:3ea48d9137d13e49bbc38c5796203fadaf4faf7e225f06cc61b5a18337a04bf7",
     "tex/CLAUDE.md": "sha256:e3989d2772dbcd2329b5f38bf98e49710271c0d096d5798d79bca70b9b940616",
-    "tex/Makefile": "sha256:b3fa8dcb204c1fc04bde183beb45d14a355d9e2a889c1798222fc08bb8a1352f",
-    "tex/REFERENCES.md": "sha256:f4185b1abc40ecb2d62bfd7c702cc034f43304c86d3e4a02dff2392a8dd2bbb9",
+    "tex/Makefile": "sha256:baeca3d1c78241c9f470ffc1867095596495a2520ad51e67eb6844284947b19d",
+    "tex/REFERENCES.md": "sha256:59a871e085132e43de2ede8212a6cb8a70f383f0b380dccde2a9de4d097e4622",
     "tex/STYLE.md": "sha256:bf6d7156b190275d0df6ce703d52b4f612e1bba5f4f1ceba3ded9efbeda88535",
     "tex/WORKFLOW.md": "sha256:60b6ae8af75fbb8b83d9d0f7eefb90b2374ee674faa120c934a6f6218a1c068b",
     "tex/bib/workflow-plainnat.bst": "sha256:d63f709d6438a3c2409c57f21a78c36d0a25d9b1376c9358ed831186637916f4",
@@ -42,7 +42,7 @@
     "tex/selftest/shards/undefined-ref/long.tex": "sha256:940c80f21a2666b73c977953c21b6d32b0c24e61be3d3b71661847794a01bd6e",
     "tex/selftest/shards/usepackage/long.tex": "sha256:34ecee6cfa9e4ce22eae3aa3354cc7ec4f7444ca23d5b98eab8901bc434bce15",
     "tex/texlive-packages.txt": "sha256:2f130704d9c2d8b832e3d15219f0a970798943d2a5185c570ba30fe3df67bcbc",
-    "tools/bibtool/bibtool.py": "sha256:59d6c470ddffc56f0c1d921bfc355e599228cd17bc555b40064094d3501b6903",
+    "tools/bibtool/bibtool.py": "sha256:fec156cd0df59466c0163568fb8823d56176208e9887bdb5081a8c60d87b9f06",
     "tools/bibtool/fixtures/arxiv-0901.4107.bib": "sha256:9326c3c7d6bd6313ba8210e1a2ab0a0bd15cb440060f24632488d30edc40d404",
     "tools/bibtool/fixtures/cff-citation-file-format.cff": "sha256:36dc026ba1177d43148c912397e5c4b1f6b543bc8f17263f858451de6f34ddd7",
     "tools/bibtool/fixtures/cff-matplotlib.cff": "sha256:fe54d260f252a940eb571bd94a3a284df122d034424b6a595de0a5556c30ae2d",
@@ -81,12 +81,12 @@
     "tools/bibtool/fixtures/wayback-available-iquilezles-fbm.json": "sha256:0acda15cc16d6d081bff401a294a46bd86ac94b6a7da9f3495b3963a9504681f",
     "tools/bibtool/fixtures/wayback-available-none.json": "sha256:672dc854f2ed8b4e32f314637f4fc389942dbd8c4a38ee76c17d77cd5ec6f955",
     "tools/bibtool/fixtures/wayback-available-shadertoy-4ttSWf.json": "sha256:97283de6eabd2b6c10c5e58c1ae768eb94ec10e016eb7233c2e2edb5970186df",
-    "tools/bibtool/test_bibtool.py": "sha256:dbac7da786f432fae8842162ae63a1997a8df76b21298ac77a3e513cac134e3a",
+    "tools/bibtool/test_bibtool.py": "sha256:69fa8dd42a93d97a0b462318743b9821a9af472b1c471de76f179479f2a11a32",
     "tools/workflow/ci.py": "sha256:107f75259cf57e10538c44598d2c7bfa243af1823f4919785960ca462b279692",
     "tools/workflow/sync.py": "sha256:4dd5582027167131e9e97acccb74480871da0ecf5db94806a2b162655c46e5f6",
     "workflow/AGENTS.md": "sha256:1f0c3c488a9f44227b831b342859823011c53d18102ab08fa6c65ed418d8dac3",
     "workflow/README.md": "sha256:592bed97ddbd4cb7ef01cf8883b29dad978e57e14250feb3dc2e51b05c36bbec",
     "workflow/design_docs.md": "sha256:52ae5f6eaf1bc4b1607a77a58f26e2d3383297f620e0cf7b9aca3cddd7d0ab8b"
   },
-  "rev": "985a6c816d4051a5de11b9e726a8e0b090dd9517"
+  "rev": "a3400f50e5189de6fff01e4c74d205d54e31e7db"
 }

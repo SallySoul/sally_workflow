@@ -71,7 +71,7 @@ repository.
 | PMLR | `proceedings.mlr.press/v<N>/<id>.html` pages, fetched directly | Abstract and PMLR's BibTeX on the page; `bib-add URL=` takes the BibTeX. PMLR registers no DOIs. |
 | Handle System | `https://hdl.handle.net/api/handles/<prefix>/<suffix>` | Confirms a handle exists and names the repository page it points to. UT Austin's DSpace (Texas ScholarWorks) answers scripts with 403 even through its REST API and OAI-PMH; read its item page in a browser. |
 | Authors' pages | the authors' own publication lists and copies (e.g. `www3.cs.stonybrook.edu/~rezaul/pubs.html`) | An authors' copy may not print its venue, year or pages; their publication list often does. Usable for `MANUAL=` fields the PDF lacks, named in the hand-over. |
-| iquilezles.org | articles in a browser (the browser pane) | The HTML pages answer scripts 404; its PDFs (talk slides) are served to scripts. A page's year is on the page ("fBM - 2019"); its author is in `<meta name="author">` and on the site's about page. |
+| iquilezles.org | the owner's own browser, for the articles | The HTML pages answer scripts 404: the owner reads them in their own browser and saves a PDF (`MANUAL=webpage`, AGENTS.md); do not send the browser pane there. Its PDFs (talk slides) are served to scripts. A page's year is on the page ("fBM - 2019"); its author is in `<meta name="author">` and on the site's about page. |
 | Shadertoy | none by script, API or the browser pane | 403 (a bot check) everywhere. The owner reads it in their own browser: their saved PDF or `NOTES.md` is the source (`MANUAL=webpage`, AGENTS.md). |
 | YouTube | oEmbed (`https://www.youtube.com/oembed?url=<video url>&format=json`) and the page's JSON | Readable by script: title and channel of a video, for a note (a video is never an entry, §1). |
 | Bilibili | the owner's browser | Answers scripts 412. A title in Chinese cannot be set by pdfLaTeX; give it translated in brackets. |
@@ -126,15 +126,16 @@ conversions anyway.
   (AGENTS.md). Read each value from the PDF, or from a page named in the
   hand-over when the PDF does not print it (venue, year and pages of an authors'
   copy). `URL=` is a handle, landing page or the authors' copy, and must
-  answer. Without the PDF, list the work as pending in the hand-over.
+  answer, or be confirmed as for a web page (below). Without the PDF, list the work as pending in the hand-over.
 - **Web pages, Shadertoy shaders and talks**: `MANUAL=webpage` (a
   Shadertoy shader included, `URL=https://www.shadertoy.com/view/<id>`)
   or `MANUAL=talk`, from a PDF the owner saved (or, for a Shadertoy page,
   the owner's `NOTES.md`), with `ACCESSED=` the day it was saved or read
-  and, for a talk, `EVENT=` (AGENTS.md). If the site refuses scripts,
-  `bib-add` asks the Internet Archive and prints its snapshot; if neither
-  confirms the URL, the owner opens it in their browser and saves a PDF,
-  then `OWNER_CHECKED=1`, named in the hand-over. A web page with no year
+  and, for a talk, `EVENT=` (AGENTS.md); a talk with a DOI goes through
+  `DOI=`. For every `MANUAL=` kind, if the site refuses scripts, `bib-add`
+  asks the Internet Archive and prints its snapshot; if neither confirms
+  the URL, the owner opens it in their own browser and saves a PDF, then
+  `OWNER_CHECKED=1`, named in the hand-over. A web page with no year
   takes the access year: name each such entry in the hand-over, since the
   owner decides whether it is fit to cite.
 - To pick up a later fix in an existing entry, run `bib-refresh KEY=…`.
