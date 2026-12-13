@@ -593,14 +593,24 @@ def init(root, src, rev, opts, ask=None, out=sys.stdout):
     both = sorted(set(seeded) & set(rendered))
     if both:
         raise Error("the manifest both seeds and manages %s" % ", ".join(both))
-    present = []
+    # Every path init writes, seeded or managed, must be new, and each of its
+    # parents a directory or absent: a file where a directory belongs
+    # would stop the writing halfway.
+    present, blocking = [], set()
     for dest in sorted(set(seeded) | set(rendered)):
         inside(root, dest)
         if os.path.lexists(os.path.join(root, dest)):
             present.append(dest)
-    if present:
+        parent = os.path.dirname(dest)
+        while parent:
+            path = os.path.join(root, parent)
+            if os.path.lexists(path) and not os.path.isdir(path):
+                blocking.add(parent)
+            parent = os.path.dirname(parent)
+    if present or blocking:
+        found = present + ["%s (a file where a directory belongs)" % d for d in sorted(blocking)]
         raise Error("init writes only new files, and these exist: %s. Nothing written."
-                    % ", ".join(present))
+                    % ", ".join(found))
 
     for dest in sorted(seeded):
         path = os.path.join(root, dest)

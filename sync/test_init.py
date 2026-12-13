@@ -234,6 +234,16 @@ class RefuseTest(unittest.TestCase):
         out = self.refused(root, "--name", "demo", "--owner", "o")
         self.assertIn("these exist: README.md. Nothing written.", out)
 
+    def test_a_file_where_a_directory_belongs(self):
+        root = os.path.join(tmpdir(self), "p")
+        os.makedirs(root)
+        with open(os.path.join(root, "tex"), "w") as f:
+            f.write("mine\n")
+        out = self.refused(root, "--name", "demo", "--owner", "o")
+        self.assertIn("these exist: tex (a file where a directory belongs). Nothing written.", out)
+        self.assertNotIn("Traceback", out)
+        self.assertEqual(sorted(os.listdir(root)), [".git", "tex"])
+
     def test_settings_are_checked_as_sync_checks_them(self):
         cases = [
             (["--name", "Demo", "--owner", "o"], "lower-case letters only"),
