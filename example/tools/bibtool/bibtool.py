@@ -2567,7 +2567,8 @@ def fetch_url(url, bib, fetcher=fetch, log=None, author=None, tag=None, cargo_to
         cited = [e.key for e in bib.entries if pref and entry_doi(e) == pref]
         if cited:
             log("CITATION.cff's preferred-citation (DOI %s) is already in the bibliography as %s, "
-                "so it describes a paper we cite, not the code; using %s metadata instead"
+                "so it describes a paper we cite, not the code; using Cargo.toml's authors, else %s "
+                "metadata, instead"
                 % (pref, cited[0], repo.forge))
         else:
             if author is not None:
@@ -2584,7 +2585,8 @@ def fetch_url(url, bib, fetcher=fetch, log=None, author=None, tag=None, cargo_to
             return software_entry(authors, latex_escape(cff["title"]), year, repo.repo_url,
                                   sha, date, tag)
     else:
-        log("the repository has no CITATION.cff; using %s metadata" % repo.forge)
+        log("the repository has no CITATION.cff; using Cargo.toml's authors, else %s metadata"
+            % repo.forge)
 
     if author is not None:
         log("author: %s (given with --author; Cargo.toml and the owner's name on %s are not "

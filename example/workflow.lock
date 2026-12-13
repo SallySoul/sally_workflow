@@ -42,7 +42,7 @@
     "tex/selftest/shards/undefined-ref/long.tex": "sha256:940c80f21a2666b73c977953c21b6d32b0c24e61be3d3b71661847794a01bd6e",
     "tex/selftest/shards/usepackage/long.tex": "sha256:34ecee6cfa9e4ce22eae3aa3354cc7ec4f7444ca23d5b98eab8901bc434bce15",
     "tex/texlive-packages.txt": "sha256:2f130704d9c2d8b832e3d15219f0a970798943d2a5185c570ba30fe3df67bcbc",
-    "tools/bibtool/bibtool.py": "sha256:01b3ddac2d63e5d7a13f0ace5756906fe73b07e97057c1fcf49b197aee739ea9",
+    "tools/bibtool/bibtool.py": "sha256:ff566fcbe946d53bad474549800d1a8b37f3004b444688ef8982f2f9c4502b4b",
     "tools/bibtool/fixtures/arxiv-0901.4107.bib": "sha256:9326c3c7d6bd6313ba8210e1a2ab0a0bd15cb440060f24632488d30edc40d404",
     "tools/bibtool/fixtures/cargo-bytemuck.toml": "sha256:3e6f576a4609bee2c85fc04e114cb79bdb9009a031e28d17cb281d0504477046",
     "tools/bibtool/fixtures/cargo-rug.toml": "sha256:6b508f4592d293e4c0bbd86ecf9a8c28a1b1c5e08b2cdeac6470f46c5fdf0080",
@@ -94,12 +94,12 @@
     "tools/bibtool/fixtures/wayback-available-iquilezles-fbm.json": "sha256:0acda15cc16d6d081bff401a294a46bd86ac94b6a7da9f3495b3963a9504681f",
     "tools/bibtool/fixtures/wayback-available-none.json": "sha256:672dc854f2ed8b4e32f314637f4fc389942dbd8c4a38ee76c17d77cd5ec6f955",
     "tools/bibtool/fixtures/wayback-available-shadertoy-4ttSWf.json": "sha256:97283de6eabd2b6c10c5e58c1ae768eb94ec10e016eb7233c2e2edb5970186df",
-    "tools/bibtool/test_bibtool.py": "sha256:a2d03b8b1768e9333923d9d6263176b3f2301e37480f11b5c9b71e15cf2b4638",
+    "tools/bibtool/test_bibtool.py": "sha256:eaaa05db7a15a8528bffeedb41fa11df2f365ba9e97c8ccf19748cd9e634afd4",
     "tools/workflow/ci.py": "sha256:107f75259cf57e10538c44598d2c7bfa243af1823f4919785960ca462b279692",
     "tools/workflow/sync.py": "sha256:4dd5582027167131e9e97acccb74480871da0ecf5db94806a2b162655c46e5f6",
     "workflow/AGENTS.md": "sha256:1f0c3c488a9f44227b831b342859823011c53d18102ab08fa6c65ed418d8dac3",
     "workflow/README.md": "sha256:592bed97ddbd4cb7ef01cf8883b29dad978e57e14250feb3dc2e51b05c36bbec",
     "workflow/design_docs.md": "sha256:52ae5f6eaf1bc4b1607a77a58f26e2d3383297f620e0cf7b9aca3cddd7d0ab8b"
   },
-  "rev": "26eeeb8b83c0fb1ba307decf0f832ae894409abe"
+  "rev": "2d8399bbff1bfec4c843f2721692bcc7508a50ce"
 }
