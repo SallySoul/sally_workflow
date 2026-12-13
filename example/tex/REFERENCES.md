@@ -24,7 +24,8 @@ What stands in for the abstract of a work that has none:
 - a Shadertoy shader: its description and code comments in the owner's
   copy (saved PDF or notes), with the copy named in the hand-over;
 - a talk: its slides, at least the title slide and any outline or summary
-  slide.
+  slide;
+- software: its README at the pinned tag (or commit).
 
 The "what it is" sentence says no more than that text.
 
@@ -43,7 +44,8 @@ noted.
 4. **Read the abstract** (§3). Drop works whose abstract shows they do not
    fit. A suggested citation can turn out to be about something else.
 5. **Add** with `make -C tex bib-add DOI=…` (or `ARXIV=…`; `URL=…` for code
-   on GitHub or an allowed GitLab host, or a PMLR paper page; `MANUAL=…`
+   on GitHub or an allowed GitLab host, with `TAG=` for the release the
+   build uses, §4; or a PMLR paper page; `MANUAL=…`
    with the owner's PDF for a work no source serves:
    `MANUAL=inproceedings|phdthesis|mastersthesis|webpage|talk`, and
    `NOTES=` for a Shadertoy page backed by the owner's `NOTES.md`, §4).
@@ -75,7 +77,7 @@ repository.
 | Shadertoy | none by script, API or the browser pane | 403 (a bot check) everywhere. The owner reads it in their own browser: their saved PDF or `NOTES.md` is the source (`MANUAL=webpage`, AGENTS.md). |
 | YouTube | oEmbed (`https://www.youtube.com/oembed?url=<video url>&format=json`) and the page's JSON | Readable by script: title and channel of a video, for a note (a video is never an entry, §1). |
 | Bilibili | the owner's browser | Answers scripts 412. A title in Chinese cannot be set by pdfLaTeX; give it translated in brackets. |
-| crates.io | `https://crates.io/api/v1/crates/<name>` | Names a crate's repository and versions: cite the repository (`URL=`), not crates.io. |
+| crates.io | `https://crates.io/api/v1/crates/<name>` | Names a crate's repository and versions: cite the repository (`URL=… TAG=…`), not crates.io. |
 | Internet Archive | `https://archive.org/wayback/available?url=<url>` | A URL check only: `bib-add` asks it whether it holds a snapshot with status 200 when a site refuses scripts (AGENTS.md). Never cited in place of the page. |
 | ScienceDirect, ACM DL, SIAM | none found | Refuse automated access (403 or a Cloudflare bot check). **Do not try to get past a bot check.** Look for an arXiv or ADS copy; otherwise leave the work out and list it. |
 
@@ -106,8 +108,21 @@ conversions anyway.
   Cite the canonical repository, not a GitHub mirror of a GitLab project.
   Code once kept in Subversion may have moved: look for the forge that now
   carries its history.
-  Without a `CITATION.cff` the author is the forge owner's name
-  (`{pycodegen}`): ask the owner for the authors (`AUTHOR=`).
+  Without a `CITATION.cff` the authors come from the crate's `Cargo.toml`
+  at the pin (`CARGO_TOML=<crate>/Cargo.toml` for a crate in a workspace;
+  `authors.workspace = true` is followed to the root's
+  `[workspace.package]`), else the forge owner's name (`{pycodegen}`).
+  `bib-add` prints which. When it is the owner's name, or `Cargo.toml`'s
+  authors look doubtful (one maintainer of a large project, an
+  organisation for a personal crate), ask the owner for the authors
+  (`AUTHOR=`).
+  **Pin the release the build uses:** read the crate's version in
+  `Cargo.lock`, find its tag in the repository's tag list (`v31.0.1`;
+  workspaces often tag `<crate>-v<version>`) and pass `TAG=`; the entry's
+  note is `Version <tag>, commit <sha>, <date>` and its year the tagged
+  commit's. Without `TAG=` the default branch's head is pinned (code that
+  is not a dependency of the build). A dependency bump that changes a
+  cited crate's version needs a new `bib-add` with the new tag.
   Another host is refused with what to do instead (a web page or talk is a
   `MANUAL=` entry); for code on another forge, list the work in the
   hand-over and propose adding the host (AGENTS.md, "Bibliography").

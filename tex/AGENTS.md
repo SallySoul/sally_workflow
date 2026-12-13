@@ -186,6 +186,8 @@ text (`{GPU}`); setting `bibtool.bst` in `workflow.json` gives
 make -C tex bib-add DOI=10.1007/PL00009321 SURNAME=shewchuk  # SURNAME optional
 make -C tex bib-add ARXIV=0901.4107       # uses the DOI version if arXiv names one
 make -C tex bib-add URL=https://github.com/<owner>/<repo>   # software (code) entry
+make -C tex bib-add URL=https://github.com/gfx-rs/wgpu TAG=v31.0.1 \
+  CARGO_TOML=wgpu/Cargo.toml   # a crate, pinned to the release the build uses
 make -C tex bib-add URL=https://i10git.cs.fau.de/<group>/<project>   # GitLab, allowed hosts
 make -C tex bib-add URL=https://proceedings.mlr.press/v306/afshani26a.html   # PMLR paper
 make -C tex bib-refresh KEY=devillers2002walking   # re-fetch an entry in place
@@ -244,22 +246,38 @@ and lbmpy, built into `bibtool`, and the hosts in `workflow.json`'s
 `bibtool.gitlab_hosts`; nested groups allowed). Other hosts, forges and
 Subversion are refused, with what to do instead (a Shadertoy page is a
 `MANUAL=webpage`, a video is not cited, a crate is cited by its
-repository); adding a GitLab host is a one-line change to
+repository, with `TAG=`); adding a GitLab host is a one-line change to
 `bibtool.gitlab_hosts` and needs the owner's agreement. It writes a
 `@misc` entry pinned to the default branch's latest commit
-(`note = {Commit <sha>, <date>}`, the commit's UTC date), from the
-repository's `CITATION.cff` when it has one, else from the forge's metadata
-(GitHub: owner's display name as author; GitLab: the namespace's name,
-braced for a group such as `{pycodegen}`; repository name as title). When
-the `CITATION.cff`'s `preferred-citation` is a paper already in
-`{{bib_stem}}.bib`, the forge's metadata is used instead; when it gives the software a DOI, `bib-add` refuses and
-names the `bib-add DOI=…` to run. Check the author it prints: a
-repository's owner may be a maintainer, a group or a mirror, not the
-code's authors;
+(`note = {Commit <sha>, <date>}`, the commit's UTC date), or, with
+`TAG=<tag>`, to the commit of that release tag (`note = {Version <tag>,
+commit <sha>, <date>}`; the year, and so the key, is the tagged
+commit's). **A crate the build uses is pinned to its release** (owner,
+2026-12-13): read its version in `Cargo.lock`, find the matching tag in
+the repository's tag list (`v31.0.1`; workspaces often tag
+`<crate>-v<version>`), and pass `TAG=`; `bib-add` refuses a tag the
+repository does not have (a branch name included) and, without `TAG=`,
+prints a reminder. `bib-check` does not compare pins with `Cargo.lock`: when
+a dependency bump changes a cited crate's version, add it again with the
+new tag. The authors come from the repository's `CITATION.cff` when it
+has one; else from the crate's `Cargo.toml` at the pin (`CARGO_TOML=<path
+in the repository>`, default the root's `Cargo.toml`;
+`authors.workspace = true` is followed to the root's
+`[workspace.package]`; each name as given, its `<email>` dropped, a name
+with "developers", "contributors", "team", "authors" or "project" braced as
+an organisation); else from the forge's metadata (GitHub: owner's display
+name as author; GitLab: the namespace's name, braced for a group such as
+`{pycodegen}`). The title is the repository's name. When the
+`CITATION.cff`'s `preferred-citation` is a paper already in
+`{{bib_stem}}.bib`, it is skipped; when it gives the software a DOI, `bib-add` refuses and
+names the `bib-add DOI=…` to run. Check the author it prints, and where it
+came from: a repository's owner may be a maintainer, a group or a mirror,
+not the code's authors, and `Cargo.toml` may name one maintainer of a
+large project, an organisation for a personal crate, or no one;
 if so, stop and ask the owner for the author list and pass it as
 `AUTHOR='Last, First and Last, First'` (BibTeX names, written as given;
-only with `URL=` and no usable `CITATION.cff`). Never fill `AUTHOR=` from
-memory. **PDF-backed overrides** (owner, 2026-12-05; split names,
+only with `URL=` and no usable `CITATION.cff`; it replaces `Cargo.toml`'s
+authors). Never fill `AUTHOR=` from memory. **PDF-backed overrides** (owner, 2026-12-05; split names,
 2026-12-08): when a DOI record has no authors or title, a title pdfLaTeX
 cannot set (Unicode maths), or a name split wrongly in a way `SURNAME=`
 cannot fix (Crossref gives Hong Jia-Wei as `Jia-Wei, Hong`), and a local
@@ -378,7 +396,8 @@ and `booktitle` [+ `pages`] or `school`), or `@misc` with `howpublished`
 before `year`), and `month` on a talk only. A `notessource` must name an
 existing `NOTES.md` from the project root, on a Shadertoy web page only; a
 Shadertoy `url` must be `https://www.shadertoy.com/view/<id>`; a software
-entry's `note` must be `Commit <40-hex sha>, <date>`. `bib-add` and
+entry's `note` must be `Commit <40-hex sha>, <date>` or `Version <tag>,
+commit <40-hex sha>, <date>`. `bib-add` and
 `bib-refresh` apply the same rules to the file with the new entry in
 place, before writing, and write nothing if it fails.
 

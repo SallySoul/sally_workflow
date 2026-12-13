@@ -39,7 +39,15 @@ handle-2152-3170.json (the Handle System's REST API answer for a UT Austin
 thesis handle). Saved as fetched on 2026-12-13: wayback-available-*.json,
 the Internet Archive's availability API answers for an iquilezles.org
 article and a Shadertoy page (a snapshot with status 200 each) and for a
-made-up page (none). Entries and CFF text written inline below are made up
+made-up page (none); and, for --tag and Cargo.toml, GitHub's answers for
+gfx-rs/wgpu at tag v31.0.1 and Lokathor/bytemuck at tag v1.25.2
+(github-repo-*, github-ref-* for /git/ref/tags/<tag>, github-commit-*-<tag>
+for /commits/<tag>, github-user-gfx-rs.json), gitlab.com's for
+tspiteri/rug at tag v1.30.0 (gitlab-project-*, gitlab-tag-*), and the
+Cargo.toml files at those commits (cargo-wgpu-root.toml, cargo-wgpu.toml
+for wgpu/Cargo.toml, cargo-bytemuck.toml, cargo-rug.toml), saved as
+fetched with bibtool's default user agent. Entries, CFF and TOML text
+written inline below are made up
 (authors "Testauthor" and the like) and exist only to exercise the code.
 """
 
@@ -1053,6 +1061,7 @@ class SoftwareTest(unittest.TestCase):
             ("note", "{Commit %s, 2020-01-01}" % AREPO_SHA),
         ])
         self.assertEqual([u for u, _ in f.urls], [AREPO, AREPO + "/commits/master", AREPO_CFF,
+                                                  AREPO + "/contents/Cargo.toml?ref=" + AREPO_SHA,
                                                   "https://api.github.com/users/dnelson"])
         self.assertEqual(f.urls[2][1], "application/vnd.github.raw")
         self.assertTrue(any("no CITATION.cff" in m for m in log))
@@ -1235,7 +1244,8 @@ class GitLabTest(unittest.TestCase):
             ("url", "{https://i10git.cs.fau.de/pycodegen/lbmpy}"),
             ("note", "{Commit %s, 2026-07-22}" % LBMPY_SHA),
         ])
-        self.assertTrue(any("no CITATION.cff; using GitLab (i10git.cs.fau.de) metadata" in m
+        self.assertTrue(any("no CITATION.cff; using Cargo.toml's authors, else GitLab (i10git.cs.fau.de) "
+                            "metadata" in m
                             for m in log))
         self.assertTrue(any("namespace's name, 'pycodegen' (GitLab group" in m for m in log))
         self.assertTrue(any("description (not written): Run fluid simulations" in m
@@ -1343,6 +1353,309 @@ class GitLabTest(unittest.TestCase):
         for bad in ("2026-07-22T14:00:55", "2026-07-22", "yesterday", None):
             with self.assertRaises(bibtool.BibError, msg=bad):
                 bibtool.utc_date(bad, "u")
+
+
+WGPU = "https://api.github.com/repos/gfx-rs/wgpu"
+WGPU_SHA = "c1581b33f57e9fa48a2fa9dcaa2f7d367abd4951"
+BYTEMUCK = "https://api.github.com/repos/Lokathor/bytemuck"
+BYTEMUCK_SHA = "f363643e951a7ac9e4b9921de982f2b0918902e3"
+RUG = "https://gitlab.com/api/v4/projects/tspiteri%2Frug"
+RUG_SHA = "6e410756a18234db98a881637f474e0b2c8fadd2"
+
+
+def wgpu_fetcher(extra=None):
+    """Stub of GitHub's API for gfx-rs/wgpu at tag v31.0.1 (as fetched): no
+    CITATION.cff, a workspace root Cargo.toml and wgpu/Cargo.toml, neither
+    with authors."""
+    responses = {
+        WGPU: fixture("github-repo-gfx-rs-wgpu.json"),
+        WGPU + "/git/ref/tags/v31.0.1": fixture("github-ref-gfx-rs-wgpu-v31.0.1.json"),
+        WGPU + "/commits/v31.0.1": fixture("github-commit-gfx-rs-wgpu-v31.0.1.json"),
+        WGPU + "/contents/Cargo.toml?ref=" + WGPU_SHA: fixture("cargo-wgpu-root.toml"),
+        WGPU + "/contents/wgpu/Cargo.toml?ref=" + WGPU_SHA: fixture("cargo-wgpu.toml"),
+        "https://api.github.com/users/gfx-rs": fixture("github-user-gfx-rs.json"),
+    }
+    responses.update(extra or {})
+    return StubFetcher(responses)
+
+
+def bytemuck_fetcher():
+    """Stub of GitHub's API for Lokathor/bytemuck at tag v1.25.2 (as
+    fetched): no CITATION.cff; Cargo.toml's authors give one name."""
+    return StubFetcher({
+        BYTEMUCK: fixture("github-repo-lokathor-bytemuck.json"),
+        BYTEMUCK + "/git/ref/tags/v1.25.2": fixture("github-ref-lokathor-bytemuck-v1.25.2.json"),
+        BYTEMUCK + "/commits/v1.25.2": fixture("github-commit-lokathor-bytemuck-v1.25.2.json"),
+        BYTEMUCK + "/contents/Cargo.toml?ref=" + BYTEMUCK_SHA: fixture("cargo-bytemuck.toml"),
+    })
+
+
+def rug_fetcher(extra=None):
+    """Stub of gitlab.com's API for tspiteri/rug at tag v1.30.0 (as fetched):
+    no CITATION.cff; a Cargo.toml without authors; a user namespace."""
+    responses = {
+        RUG: fixture("gitlab-project-tspiteri-rug.json"),
+        RUG + "/repository/tags/v1.30.0": fixture("gitlab-tag-tspiteri-rug-v1.30.0.json"),
+        RUG + "/repository/files/Cargo.toml/raw?ref=" + RUG_SHA: fixture("cargo-rug.toml"),
+    }
+    responses.update(extra or {})
+    return StubFetcher(responses)
+
+
+class TagTest(unittest.TestCase):
+    """--tag (TAG=): software pinned to a release tag."""
+
+    def add(self, url, fetcher, **kw):
+        bib = bibtool.BibFile("", [], [])
+        log = []
+        e = bibtool.fetch_url(url, bib, fetcher, log=log.append, **kw)
+        key = bibtool.add_entry(bib, e, log=log.append, convert=False)
+        self.assertEqual(bibtool.check_bib(bibtool.parse(bib.text())), [])
+        return key, e, log
+
+    def test_github_tag_pins_its_commit(self):
+        f = wgpu_fetcher()
+        key, e, log = self.add("https://github.com/gfx-rs/wgpu", f, tag="v31.0.1",
+                               cargo_toml="wgpu/Cargo.toml")
+        self.assertEqual(e.fields, [
+            ("author", "{{Rust Graphics Mages}}"),
+            ("title", "{wgpu}"),
+            ("year", "{2026}"),
+            ("url", "{https://github.com/gfx-rs/wgpu}"),
+            ("note", "{Version v31.0.1, commit %s, 2026-12-05}" % WGPU_SHA),
+        ])
+        self.assertEqual(key, "rustgraphicsmages2026wgpu")
+        self.assertEqual([u for u, _ in f.urls], [
+            WGPU, WGPU + "/git/ref/tags/v31.0.1", WGPU + "/commits/v31.0.1",
+            WGPU + "/contents/CITATION.cff?ref=" + WGPU_SHA,
+            WGPU + "/contents/wgpu/Cargo.toml?ref=" + WGPU_SHA,
+            "https://api.github.com/users/gfx-rs"])
+        self.assertIn("pinned https://github.com/gfx-rs/wgpu at tag v31.0.1: commit %s "
+                      "(2026-12-05)" % WGPU_SHA, log)
+        self.assertIn("wgpu/Cargo.toml at commit %s gives no authors" % WGPU_SHA, log)
+        self.assertTrue(any("ask the owner" in m for m in log))
+        self.assertFalse(any("no TAG= given" in m for m in log))
+
+    def test_github_tag_cargo_authors(self):
+        key, e, log = self.add("https://github.com/Lokathor/bytemuck", bytemuck_fetcher(),
+                               tag="v1.25.2")
+        self.assertEqual(key, "lokathor2026bytemuck")
+        self.assertEqual(e.value("author"), "Lokathor")
+        self.assertEqual(e.value("note"),
+                         "Version v1.25.2, commit %s, 2026-07-19" % BYTEMUCK_SHA)
+        self.assertIn("author: from Cargo.toml's [package] at commit %s, emails dropped: Lokathor"
+                      % BYTEMUCK_SHA, log)
+
+    def test_gitlab_tag(self):
+        f = rug_fetcher()
+        key, e, log = self.add("https://gitlab.com/tspiteri/rug", f, tag="v1.30.0")
+        self.assertEqual(key, "spiteri2026rug")
+        self.assertEqual(e.value("author"), "Trevor Spiteri")
+        # committed 2026-04-27T17:23:01.000+02:00
+        self.assertEqual(e.value("note"), "Version v1.30.0, commit %s, 2026-04-27" % RUG_SHA)
+        self.assertEqual([u for u, _ in f.urls], [
+            RUG, RUG + "/repository/tags/v1.30.0",
+            RUG + "/repository/files/CITATION.cff/raw?ref=" + RUG_SHA,
+            RUG + "/repository/files/Cargo.toml/raw?ref=" + RUG_SHA])
+        self.assertIn("Cargo.toml at commit %s gives no authors" % RUG_SHA, log)
+
+    def test_unknown_tag_refused(self):
+        # GitHub answers 404 for /git/ref/tags/<name> unless the tag exists,
+        # also for the default branch's name (measured for trunk).
+        for tag in ("v99.0.0", "trunk"):
+            f = wgpu_fetcher()
+            with self.assertRaises(bibtool.BibError) as cm:
+                self.add("https://github.com/gfx-rs/wgpu", f, tag=tag)
+            self.assertIn("the repository has no tag %r" % tag, str(cm.exception))
+            self.assertIn("https://github.com/gfx-rs/wgpu/tags", str(cm.exception))
+            self.assertNotIn(WGPU + "/commits/" + tag, [u for u, _ in f.urls])
+        with self.assertRaises(bibtool.BibError) as cm:
+            self.add("https://gitlab.com/tspiteri/rug", rug_fetcher(), tag="v9.9.9")
+        self.assertIn("https://gitlab.com/tspiteri/rug/-/tags", str(cm.exception))
+
+    def test_tag_names(self):
+        self.assertEqual(bibtool.check_tag(" wgpu-v0.19.1 "), "wgpu-v0.19.1")
+        self.assertEqual(bibtool.check_tag("release/1.3_rc+1"), "release/1.3_rc+1")
+        for bad in ("", "v 1", "../v1", "v1/../x", "v1/", "v1?x", "v1#x"):
+            with self.assertRaises(bibtool.BibError, msg=bad):
+                bibtool.check_tag(bad)
+        # A tag with / and _ : quoted in the API paths, escaped in the note.
+        tag = "release/1_0"
+        f = wgpu_fetcher({
+            WGPU + "/git/ref/tags/release/1_0": "{}",
+            WGPU + "/commits/release%2F1_0": fixture("github-commit-gfx-rs-wgpu-v31.0.1.json")})
+        _, e, _ = self.add("https://github.com/gfx-rs/wgpu", f, tag=tag)
+        self.assertEqual(e.value("note"), r"Version release/1\_0, commit %s, 2026-12-05" % WGPU_SHA)
+
+    def test_cff_read_at_the_tag(self):
+        f = wgpu_fetcher({WGPU + "/contents/CITATION.cff?ref=" + WGPU_SHA:
+                          fixture("cff-matplotlib.cff")})
+        _, e, log = self.add("https://github.com/gfx-rs/wgpu", f, tag="v31.0.1")
+        self.assertEqual(e.value("author"), "{The Matplotlib Development Team}")
+        self.assertEqual(e.value("note"), "Version v31.0.1, commit %s, 2026-12-05" % WGPU_SHA)
+        self.assertNotIn(WGPU + "/contents/Cargo.toml?ref=" + WGPU_SHA, [u for u, _ in f.urls])
+        with self.assertRaises(bibtool.BibError) as cm:
+            self.add("https://github.com/gfx-rs/wgpu", f, tag="v31.0.1",
+                     cargo_toml="wgpu/Cargo.toml")
+        self.assertIn("--cargo-toml is only for entries without one", str(cm.exception))
+
+    def test_untagged_prints_reminder(self):
+        _, _, log = self.add("https://github.com/Lokathor/bytemuck", StubFetcher({
+            BYTEMUCK: fixture("github-repo-lokathor-bytemuck.json"),
+            BYTEMUCK + "/commits/main": fixture("github-commit-lokathor-bytemuck-v1.25.2.json"),
+            BYTEMUCK + "/contents/Cargo.toml?ref=" + BYTEMUCK_SHA: fixture("cargo-bytemuck.toml")}))
+        self.assertTrue(any("no TAG= given" in m and "Cargo.lock" in m for m in log))
+
+    def test_note_rule(self):
+        def problems(note):
+            e = bibtool.Entry("misc", "testauthor2026wgpu", [
+                ("author", "{Testauthor, Ann}"), ("title", "{wgpu}"), ("year", "{2026}"),
+                ("url", "{https://github.com/gfx-rs/wgpu}"), ("note", "{%s}" % note)])
+            return bibtool.check_bib(bib_of(e))
+        for good in ("Commit %s, 2026-12-05" % WGPU_SHA,
+                     "Version v31.0.1, commit %s, 2026-12-05" % WGPU_SHA,
+                     r"Version wgpu\_core-v0.19+x/1, commit %s, 2026-12-05" % WGPU_SHA):
+            self.assertEqual(problems(good), [], good)
+        for bad in ("Version v31.0.1, 2026-12-05",
+                    "Version v31.0.1 commit %s, 2026-12-05" % WGPU_SHA,
+                    "Version , commit %s, 2026-12-05" % WGPU_SHA,
+                    "Version v1_0, commit %s, 2026-12-05" % WGPU_SHA,
+                    "version v1, commit %s, 2026-12-05" % WGPU_SHA,
+                    "Version v1, Commit %s, 2026-12-05" % WGPU_SHA):
+            self.assertEqual(len(problems(bad)), 1, bad)
+            self.assertIn("Version <tag>, commit <40-hex sha>", problems(bad)[0])
+
+    def test_options_only_for_software_url(self):
+        for argv in (["add", "--doi", "10.1/x", "--tag", "v1"],
+                     ["add", "--url", "https://proceedings.mlr.press/v306/afshani26a.html",
+                      "--cargo-toml", "Cargo.toml"],
+                     ["add", "--manual", "webpage", "--tag", "v1"]):
+            quiet = io.StringIO()
+            with contextlib.redirect_stderr(quiet):
+                self.assertEqual(bibtool.main(argv + ["--bib", os.devnull]), 1, argv)
+            self.assertIn("is only for a software --url", quiet.getvalue(), argv)
+
+
+CARGO_MEMBER = '[package]\nname = "member"\nauthors.workspace = true\n'
+CARGO_ROOT = ('[workspace]\nmembers = ["member"]\n\n[workspace.package]\n'
+              'authors = ["The Example Developers"]\nversion = "1.0.0"\n')
+
+
+class CargoTomlTest(unittest.TestCase):
+    """Authors from Cargo.toml (--cargo-toml, CARGO_TOML=). The real files
+    are fixtures/cargo-*.toml; the TOML written inline here is made up."""
+
+    def authors(self, text):
+        return bibtool.cargo_authors(text, "Cargo.toml")
+
+    def add(self, files, cargo_toml=None, author=None):
+        """wgpu at v31.0.1, its files at the tag replaced by `files`."""
+        extra = {WGPU + "/contents/%s?ref=%s" % (k, WGPU_SHA): v for k, v in files.items()}
+        f = wgpu_fetcher(extra)
+        log = []
+        e = bibtool.fetch_url("https://github.com/gfx-rs/wgpu", bibtool.BibFile("", [], []), f,
+                              log=log.append, tag="v31.0.1", cargo_toml=cargo_toml,
+                              author=author)
+        return e, f, log
+
+    def test_real_files(self):
+        self.assertEqual(self.authors(fixture("cargo-bytemuck.toml"))["package"],
+                         ["Lokathor <zefria@gmail.com>"])
+        for name in ("cargo-wgpu-root.toml", "cargo-wgpu.toml", "cargo-rug.toml"):
+            got = self.authors(fixture(name))
+            self.assertIsNone(got["package"], name)
+            self.assertIsNone(got["workspace"], name)
+        self.assertFalse(self.authors(fixture("cargo-wgpu-root.toml"))["has_package"])
+        self.assertTrue(self.authors(fixture("cargo-rug.toml"))["has_package"])
+
+    def test_forms_read(self):
+        text = ('# a comment, authors = ["Not, Read"]\n[package]\nname = "x"  # trailing\n'
+                'description = """\n[not a table]\nauthors = ["no"]"""\n'
+                "authors = [\n  \"Ann Testauthor <ann@example.org>\",  # first\n"
+                "  'Bob \\u00d6ther',\n  \"Cy \\u00d6ther\",\n]\n"
+                '[package.metadata.docs.rs]\nall-features = true\n'
+                "[target.'cfg(unix)'.dependencies]\nlibc = { version = \"0.2\" }\n")
+        self.assertEqual(self.authors(text)["package"],
+                         ["Ann Testauthor <ann@example.org>", "Bob \\u00d6ther", "Cy \u00d6ther"])
+        self.assertEqual(self.authors(CARGO_MEMBER)["package"], bibtool.CARGO_WORKSPACE)
+        self.assertEqual(self.authors('[package]\nauthors = { workspace = true }\n')["package"],
+                         bibtool.CARGO_WORKSPACE)
+        self.assertEqual(self.authors(CARGO_ROOT)["workspace"], ["The Example Developers"])
+        self.assertEqual(self.authors('[package]\nauthors = []\n')["package"], [])
+
+    def test_author_field(self):
+        self.assertEqual(bibtool.cargo_author_field(
+            ["Ann Testauthor <ann@example.org>", "Bob Other", "The Example Project Developers",
+             "example contributors", "The Example Team", "Example Authors", "Big Project"], "C"),
+            "Ann Testauthor and Bob Other and {The Example Project Developers} and "
+            "{example contributors} and {The Example Team} and {Example Authors} and "
+            "{Big Project}")
+        for bad in ("Testauthor, Ann", "Ann and Bob", "<ann@example.org>", "", "Ann <a> b",
+                    "{Ann}"):
+            with self.assertRaises(bibtool.BibError, msg=bad):
+                bibtool.cargo_author_field([bad], "C")
+
+    def test_forms_refused(self):
+        for text in ('[package.authors]\nx = "y"\n',
+                     'package.authors = ["Ann"]\n',
+                     'package = { authors = ["Ann"] }\n',
+                     '[workspace]\npackage.authors = ["Ann"]\n',
+                     '[package]\nauthors = "Ann"\n',
+                     '[package]\nauthors = ["""Ann"""]\n',
+                     '[package]\nauthors = [1]\n',
+                     '[package]\nauthors = ["Ann"]\nauthors = ["Bob"]\n',
+                     '[package]\nauthors.workspace = false\n',
+                     '[workspace.package]\nauthors.workspace = true\n',
+                     '[package]\nauthors = ["Ann\n',
+                     '[package]\nauthors = ["Ann"\n',
+                     '[package]\nauthors = ["A\\qB"]\n',
+                     '[package] x\n',
+                     '[package]\njust words\n'):
+            with self.assertRaises(bibtool.BibError, msg=text):
+                self.authors(text)
+
+    def test_workspace_followed(self):
+        e, f, log = self.add({"member/Cargo.toml": CARGO_MEMBER, "Cargo.toml": CARGO_ROOT},
+                             cargo_toml="member/Cargo.toml")
+        self.assertEqual(e.value("author"), "{The Example Developers}")
+        self.assertTrue(any("[workspace.package], which member/Cargo.toml's authors.workspace = "
+                            "true names" in m for m in log))
+        self.assertTrue(any("ask the owner" in m for m in log))
+        self.assertNotIn("https://api.github.com/users/gfx-rs", [u for u, _ in f.urls])
+        with self.assertRaises(bibtool.BibError) as cm:  # the root has no authors
+            self.add({"member/Cargo.toml": CARGO_MEMBER}, cargo_toml="member/Cargo.toml")
+        self.assertIn("[workspace.package] has no authors", str(cm.exception))
+        with self.assertRaises(bibtool.BibError) as cm:  # no root Cargo.toml
+            self.add({"member/Cargo.toml": CARGO_MEMBER, "Cargo.toml": None},
+                     cargo_toml="member/Cargo.toml")
+        self.assertIn("no Cargo.toml at its root", str(cm.exception))
+
+    def test_workspace_root_by_default(self):
+        e, _, log = self.add({"Cargo.toml": CARGO_ROOT})
+        self.assertEqual(e.value("author"), "{The Example Developers}")
+        self.assertTrue(any("a workspace root, no [package]" in m for m in log))
+
+    def test_named_file_missing_or_bad(self):
+        with self.assertRaises(bibtool.BibError) as cm:
+            self.add({}, cargo_toml="nothere/Cargo.toml")
+        self.assertIn("no nothere/Cargo.toml at commit %s" % WGPU_SHA, str(cm.exception))
+        for bad in ("../Cargo.toml", "wgpu/cargo.toml", "/Cargo.toml", "wgpu/Cargo.toml/x",
+                    "Cargo.toml?x"):
+            with self.assertRaises(bibtool.BibError, msg=bad):
+                bibtool.check_cargo_toml(bad)
+
+    def test_no_cargo_toml_uses_owner(self):
+        e, _, log = self.add({"Cargo.toml": None})
+        self.assertEqual(e.value("author"), "{Rust Graphics Mages}")
+        self.assertIn("the repository has no Cargo.toml at its root", log)
+
+    def test_author_option_wins(self):
+        e, f, log = self.add({"Cargo.toml": '[package]\nauthors = ["Bob Other"]\n'},
+                             author="Testauthor, Ann")
+        self.assertEqual(e.value("author"), "Testauthor, Ann")
+        self.assertNotIn(WGPU + "/contents/Cargo.toml?ref=" + WGPU_SHA, [u for u, _ in f.urls])
+        with self.assertRaises(bibtool.BibError):
+            self.add({}, cargo_toml="wgpu/Cargo.toml", author="Testauthor, Ann")
 
 
 class NameSplitTest(unittest.TestCase):
@@ -1972,6 +2285,7 @@ class UnknownHostTest(unittest.TestCase):
                 ("https://bilibili.com/video/x", "videos are not cited"),
                 ("https://m.youtube.com/watch?v=x", "videos are not cited"),
                 ("https://crates.io/crates/x", "cite the crate's repository"),
+                ("https://crates.io/crates/x", "URL=<repository> TAG=<tag>"),
                 ("https://www.crates.io/crates/x", "cite the crate's repository"),
                 ("https://example.org/page", "MANUAL=webpage or MANUAL=talk")):
             self.assertIn(want, self.refusal(url), url)
