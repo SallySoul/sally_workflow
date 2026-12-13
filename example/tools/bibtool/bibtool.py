@@ -11,7 +11,8 @@ library only and Python 3.9 compatible, so it runs with macOS's
     make -C tex bib-add DOI=10.1007/PL00009321 [SURNAME=shewchuk] [TITLE=...]
     make -C tex bib-add DOI=... PDF=<paper.pdf> [AUTHOR=...] [TITLE=...]
     make -C tex bib-add ARXIV=0901.4107
-    make -C tex bib-add URL=https://github.com/<owner>/<repo>
+    make -C tex bib-add URL=https://github.com/<owner>/<repo> [TAG=<tag>]
+                        [CARGO_TOML=<path in the repository>] [AUTHOR=...]
     make -C tex bib-add URL=https://<gitlab host>/<group>/.../<project>
     make -C tex bib-add URL=https://proceedings.mlr.press/v<N>/<id>.html
     make -C tex bib-add MANUAL=inproceedings|phdthesis|mastersthesis PDF=<paper.pdf>
@@ -28,6 +29,7 @@ library only and Python 3.9 compatible, so it runs with macOS's
 or directly:
 
     python3 tools/bibtool/bibtool.py add --doi DOI | --arxiv ID | --url URL [--author A]
+                                         [--tag TAG] [--cargo-toml PATH]
                                          [--title T] [--pdf PDF] [--surname S] [--bib FILE]
     python3 tools/bibtool/bibtool.py add --manual KIND --pdf PDF | --notes NOTES
                                          --author A --title T [--year Y] --url URL
@@ -253,7 +255,26 @@ URL shape (a branch, a file, a query) is refused.
 
 with the repository URL as the forge gives it (GitHub's html_url,
 GitLab's web_url) and the commit's committer date in UTC (GitLab gives it
-with the committer's offset). Source order:
+with the committer's offset).
+
+`add --url URL --tag TAG` (TAG=) pins the commit of a release tag instead,
+and writes note = {Version <tag>, commit <sha>, <commit date>} (the tag
+LaTeX-escaped: v1_0 is v1\\_0); the year, and so the key, is the tagged
+commit's (or date-released of the CITATION.cff at it). The tag must exist:
+on GitHub, /repos/<owner>/<repo>/git/ref/tags/<tag> must answer (so a
+branch name is refused) before /commits/<tag> gives the commit; on GitLab,
+/projects/<path>/repository/tags/<tag> gives it. An unknown tag is refused
+with the address of the repository's tag list. Which tag: whoever runs the
+tool reads the crate's version in Cargo.lock (the release the build uses),
+finds the matching tag in the repository's tag list (v31.0.1; workspaces
+often tag <crate>-v<version>) and passes it; bibtool only checks that it
+exists. Without --tag, `add` prints a reminder that a crate the build
+uses is pinned to its release. `check` stays offline and does not compare
+the pin with Cargo.lock; a dependency bump that changes a cited crate's
+version needs a new `add` with the new tag (`refresh` re-fetches no
+software entry).
+
+Source order for the authors, all read at the pinned commit:
 
 1. The repository's CITATION.cff at the pinned commit, if it has one:
    authors (family-names / given-names / name-particle / name-suffix, or
@@ -262,19 +283,40 @@ with the committer's offset). Source order:
    bibliography, the file describes a paper we cite, not the code: go to 2.
    If it gives the software a DOI (doi, or an identifiers item of type
    doi), `add` refuses and names the `bib-add DOI=...` to run instead.
-2. Otherwise the forge's metadata: on GitHub the owner's display name
+2. Otherwise the authors of the crate's Cargo.toml: --cargo-toml PATH
+   (CARGO_TOML=, a path in the repository, such as wgpu/Cargo.toml;
+   default Cargo.toml at its root, and then a missing file goes on to 3),
+   following authors.workspace = true (or authors = { workspace = true })
+   to the root Cargo.toml's [workspace.package]; a workspace root with no
+   [package] gives its [workspace.package] authors, and `add` says so.
+   Each author is written as given with its <email> dropped, joined by
+   "and"; a name with developers, contributors, team, authors or project
+   in it is braced as an organisation, and one with a comma or the word
+   "and" is refused. `add` prints the file and table it used. Cargo.toml
+   is TOML, which Python 3.9's standard library cannot read (tomllib is
+   3.11+): cargo_authors reads only the authors array (one-line basic or
+   literal strings) of [package] and [workspace.package], skipping other
+   tables, comments and multi-line strings, and refuses any other way of
+   writing those authors rather than guess. When Cargo.toml gives no
+   authors, or they are doubtful (a single maintainer for a large
+   project, an organisation for a personal crate), ask the owner for
+   --author (AUTHOR=).
+3. Otherwise the forge's metadata: on GitHub the owner's display name
    as author (braced for an organization; refused if the owner has none),
    on GitLab the project namespace's name (braced for a group, as
    pycodegen is for pystencils and lbmpy); the repository name as title,
    the commit's year. The description is only printed. The owner may be
    a maintainer, a group or a mirror's owner rather than
    the code's authors; then `add --author 'Last, First and ...'` writes
-   that BibTeX author field instead. It is the one field not fetched: the
+   that BibTeX author field instead (it also replaces Cargo.toml's
+   authors, and then no Cargo.toml is read; --cargo-toml with it is
+   refused). It is the one field not fetched: the
    owner gives it, never memory. It is refused with arXiv sources (and
    with DOI sources unless --pdf backs it; see "PDF-backed author and
    title"),
-   when a CITATION.cff is used, and when it is not one line with balanced
-   braces and no HTML. It is written as given (BibTeX, not escaped).
+   when a CITATION.cff is used (as --cargo-toml is), and when it is not one
+   line with balanced braces and no HTML. It is written as given (BibTeX,
+   not escaped).
 
 These fields come from JSON or YAML, not BibTeX, so instead of the HTML
 conversions they get LaTeX specials escaped (\\ { } $ & % # _ ~ ^) and
@@ -419,7 +461,8 @@ fields, and on a @misc one note = {Accessed YYYY-MM-DD}, a real date not
 after today nor before the year; a notessource is a path from the project
 root to an existing NOTES.md, on a web page at www.shadertoy.com only; a
 url on shadertoy.com is https://www.shadertoy.com/view/<id>; a software
-entry (@misc with a forge url) has note = {Commit <40-hex sha>, <date>};
+entry (@misc with a forge url) has note = {Commit <40-hex sha>, <date>}
+or {Version <tag>, commit <40-hex sha>, <date>};
 no text stands between entries (comments go in the header, before the
 first entry). `add` and `refresh` run the same check on the file with the
 new entry in place, before writing, and refuse (writing nothing) if it
@@ -1224,13 +1267,15 @@ def notessource_problems(e):
     return out
 
 
-SOFTWARE_NOTE_RE = re.compile(r"^Commit [0-9a-f]{40}, [0-9]{4}-[0-9]{2}-[0-9]{2}$")
+SOFTWARE_NOTE_RE = re.compile(r"^(Commit|Version (?:[A-Za-z0-9.+/-]|\\_)+, commit) [0-9a-f]{40}, "
+                              r"[0-9]{4}-[0-9]{2}-[0-9]{2}$")
 
 
 def software_problem(e):
     """A software entry (@misc with a repository url on GitHub or an allowed
     GitLab host, no doi, eprint, pdfsource or notessource) must pin a
-    commit: note = {Commit <sha>, <YYYY-MM-DD>}."""
+    commit: note = {Commit <sha>, <YYYY-MM-DD>}, or with --tag
+    {Version <tag>, commit <sha>, <YYYY-MM-DD>}."""
     if (e.entry_type.lower() != "misc" or e.value("doi") or e.value("eprint")
             or e.value(PDF_FIELD) is not None or e.value(NOTES_FIELD) is not None):
         return None
@@ -1239,8 +1284,9 @@ def software_problem(e):
     except BibError:
         return None
     if not SOFTWARE_NOTE_RE.match((e.value("note") or "").strip()):
-        return ("a software entry's note must be `Commit <40-hex sha>, <YYYY-MM-DD>` (written by "
-                "bibtool add), got %r" % e.value("note"))
+        return ("a software entry's note must be `Commit <40-hex sha>, <YYYY-MM-DD>` or `Version "
+                "<tag>, commit <40-hex sha>, <YYYY-MM-DD>` (written by bibtool add), got %r"
+                % e.value("note"))
     return None
 
 
@@ -1771,8 +1817,9 @@ UNKNOWN_HOST_ADVICE = (
      "videos are not cited as sources and are never bibliography entries; see the project's "
      "own rule for noting one (tex/STYLE-project.md), if it has one"),
     (("crates.io", "www.crates.io"),
-     "cite the crate's repository (URL=<repository>); crates.io's page for the crate "
-     "names it"),
+     "cite the crate's repository, pinned to the release the build uses: URL=<repository> "
+     "TAG=<tag> (crates.io's page for the crate names the repository; the version is in "
+     "Cargo.lock, its tag in the repository's tag list)"),
 )
 UNKNOWN_HOST_OTHER = (
     "for a web page or a talk's slides, MANUAL=webpage or MANUAL=talk with a PDF of it (PDF=; "
@@ -1857,15 +1904,230 @@ def cff_author(a):
     raise BibError("CITATION.cff: an author has neither family-names nor name")
 
 
-def software_entry(author, title, year, repo_url, sha, date):
+def software_entry(author, title, year, repo_url, sha, date, tag=None):
+    note = ("Version %s, commit %s, %s" % (latex_escape(tag), sha, date) if tag
+            else "Commit %s, %s" % (sha, date))
     fields = [
         ("author", "{%s}" % author),
         ("title", "{%s}" % title),
         ("year", "{%s}" % year),
         ("url", "{%s}" % repo_url),
-        ("note", "{Commit %s, %s}" % (sha, date)),
+        ("note", "{%s}" % note),
     ]
     return Entry("misc", "new", fields)
+
+
+# Release tags (--tag) and Cargo.toml (see "Software entries").
+
+FORGE_TAG_RE = re.compile(r"^[A-Za-z0-9_.+-]+(/[A-Za-z0-9_.+-]+)*$")
+CARGO_TOML = "Cargo.toml"
+CARGO_PATH_RE = re.compile(r"^([A-Za-z0-9_.+-]+/)*Cargo\.toml$")
+# A Cargo.toml author with one of these words is an organisation, braced.
+CARGO_ORG_RE = re.compile(r"\b(developers|contributors|team|authors|project)\b", re.IGNORECASE)
+CARGO_WORKSPACE = "workspace"  # cargo_authors: authors.workspace = true
+
+
+def check_tag(tag):
+    """--tag as given: a tag name of letters, digits and . _ + - (with /
+    between parts). Raises BibError."""
+    t = (tag or "").strip()
+    if not FORGE_TAG_RE.match(t) or any(p in (".", "..") for p in t.split("/")):
+        raise BibError("--tag %r is not a tag name bibtool takes (letters, digits and . _ + -, "
+                       "parts joined by /)" % tag)
+    return t
+
+
+def check_cargo_toml(path):
+    """--cargo-toml as given: a path in the repository, from its root, to a
+    file named Cargo.toml. Raises BibError."""
+    p = (path or "").strip()
+    if not CARGO_PATH_RE.match(p) or any(x in (".", "..") for x in p.split("/")):
+        raise BibError("--cargo-toml %r is not a path from the repository's root to a "
+                       "Cargo.toml (e.g. wgpu/Cargo.toml)" % path)
+    return p
+
+
+def _toml_statements(text, where):
+    """The statements of a TOML text, as (line, text) pairs: a table header
+    or a key = value, with comments dropped and a value that spans lines
+    (an array) joined. Strings are kept as written. Raises BibError."""
+    def fail(line, msg):
+        raise BibError("%s line %d: %s (bibtool reads only the authors of [package] and "
+                       "[workspace.package]; ask the owner for AUTHOR=)" % (where, line, msg))
+
+    out, cur, depth, line, start, i, n = [], [], 0, 1, 1, 0, len(text)
+    while i < n:
+        c = text[i]
+        if not "".join(cur).strip():
+            start = line
+        if text.startswith('"""', i) or text.startswith("'''", i):
+            j = text.find(text[i:i + 3], i + 3)
+            if j < 0:
+                fail(line, "an unterminated multi-line string")
+            while text.startswith(text[i], j + 3) and j + 3 < n:
+                j += 1  # up to two quotes before the closing three belong to the string
+            cur.append(text[i:j + 3])
+            line += text.count("\n", i, j + 3)
+            i = j + 3
+            continue
+        if c in "\"'":
+            j = i + 1
+            while j < n and text[j] != c and text[j] != "\n":
+                j += 2 if c == '"' and text[j] == "\\" else 1
+            if j >= n or text[j] != c:
+                fail(line, "an unterminated string")
+            cur.append(text[i:j + 1])
+            i = j + 1
+            continue
+        if c == "#":
+            j = text.find("\n", i)
+            i = n if j < 0 else j
+            continue
+        if c in "[{":
+            depth += 1
+        elif c in "]}":
+            depth -= 1
+            if depth < 0:
+                fail(line, "an unmatched %s" % c)
+        if c == "\n":
+            line += 1
+            if depth == 0:
+                if "".join(cur).strip():
+                    out.append((start, "".join(cur).strip()))
+                cur = []
+                i += 1
+                continue
+        cur.append(c)
+        i += 1
+    if depth != 0:
+        fail(line, "an unclosed [ or {")
+    if "".join(cur).strip():
+        out.append((start, "".join(cur).strip()))
+    return out
+
+
+TOML_ESCAPES = {"b": "\b", "t": "\t", "n": "\n", "f": "\f", "r": "\r", '"': '"', "\\": "\\"}
+TOML_STRING_RE = re.compile(r'"((?:[^"\\]|\\.)*)"|\'([^\']*)\'')
+TOML_ESCAPE_RE = re.compile(r"\\(u[0-9A-Fa-f]{4}|U[0-9A-Fa-f]{8}|.)")
+
+
+def _toml_string_array(value, fail):
+    """A TOML array of one-line strings, as a list. Anything else: fail(msg)."""
+    v = value.strip()
+    if not (v.startswith("[") and v.endswith("]")):
+        fail("authors is not an array")
+    items, i, body = [], 0, v[1:-1]
+    while True:
+        while i < len(body) and body[i] in " \t\r\n":
+            i += 1
+        if i >= len(body):
+            break
+        if body.startswith('"""', i) or body.startswith("'''", i):
+            fail("a multi-line string in authors")
+        m = TOML_STRING_RE.match(body, i)
+        if not m:
+            fail("authors holds something other than strings")
+        if m.group(1) is not None:
+            def esc(e):
+                k = e.group(1)
+                if k[0] in "uU":
+                    return chr(int(k[1:], 16))
+                if k not in TOML_ESCAPES:
+                    fail("an unknown escape \\%s in authors" % k)
+                return TOML_ESCAPES[k]
+            items.append(TOML_ESCAPE_RE.sub(esc, m.group(1)))
+        else:
+            items.append(m.group(2))
+        i = m.end()
+        while i < len(body) and body[i] in " \t\r\n":
+            i += 1
+        if i < len(body):
+            if body[i] != ",":
+                fail("authors holds something other than strings")
+            i += 1
+    return items
+
+
+def _toml_key(raw):
+    return re.sub(r"\s*\.\s*", ".", raw.strip())
+
+
+def cargo_authors(text, where="Cargo.toml"):
+    """The authors that a Cargo.toml gives, read from the subset of TOML
+    bibtool understands: {"package": a list, CARGO_WORKSPACE (authors.workspace
+    = true) or None, "has_package": whether it has a [package] table,
+    "workspace": [workspace.package]'s list or None}. Any other way of
+    writing authors in those tables (or the tables as dotted keys or inline
+    tables) is refused rather than guessed. Raises BibError."""
+    found = {"package": None, "has_package": False, "workspace": None}
+    table = None
+    for line, st in _toml_statements(text, where):
+        def fail(msg):
+            raise BibError("%s line %d: %s (bibtool reads only the authors of [package] and "
+                           "[workspace.package]; ask the owner for AUTHOR=)" % (where, line, msg))
+        if st.startswith("["):
+            inner = st[2:-2] if st.startswith("[[") and st.endswith("]]") else st[1:-1]
+            if not st.endswith("]"):
+                fail("a table header with text after it")
+            table = _toml_key(inner)
+            if table in ("package.authors", "workspace.package.authors"):
+                fail("authors written as a table")
+            if table == "package":
+                found["has_package"] = True
+            continue
+        k = -1
+        for m in re.finditer(r'"(?:[^"\\]|\\.)*"|\'[^\']*\'|=', st):
+            if m.group(0) == "=":
+                k = m.start()
+                break
+        if k < 0:
+            fail("a line that is neither a table header nor key = value")
+        key, value = _toml_key(st[:k]), st[k + 1:].strip()
+        full = (table + "." + key) if table else key
+        if full.startswith("package.authors") or full.startswith("workspace.package.authors"):
+            slot = "package" if full.startswith("package.") else "workspace"
+            rest = full[len("package.authors" if slot == "package"
+                            else "workspace.package.authors"):]
+            if table not in ("package", "workspace.package"):
+                fail("authors given as a dotted key outside its table")
+            if found[slot] is not None:
+                fail("authors given twice")
+            if rest == "" and value.startswith("["):
+                found[slot] = _toml_string_array(value, fail)
+            elif slot == "package" and ((rest == ".workspace" and value == "true") or (
+                    rest == "" and re.match(r"^\{\s*workspace\s*=\s*true\s*\}$", value))):
+                found[slot] = CARGO_WORKSPACE
+            else:
+                fail("authors written in a form bibtool does not read: %s" % st)
+        elif table is None and (key in ("package", "workspace") or key.startswith("package.")
+                                or key.startswith("workspace.package")):
+            fail("the %s table written as a key, not as [%s]" % (key.split(".")[0], key))
+        elif table == "workspace" and key.startswith("package"):
+            fail("[workspace.package] written as a key of [workspace]")
+    return found
+
+
+def cargo_author_field(names, where):
+    """Cargo.toml's authors as a BibTeX author field: each name as given,
+    its <email> dropped, joined by "and"; a name with developers,
+    contributors, team, authors or project in it is braced as an
+    organisation. A name BibTeX would misread (a comma, the word "and")
+    is refused. Raises BibError."""
+    out = []
+    for raw in names:
+        name = re.sub(r"\s*<[^<>]*>\s*$", "", raw).strip()
+        if not name or "<" in name or ">" in name:
+            raise BibError("%s: author %r is not a name (with an optional <email>); ask the "
+                           "owner for AUTHOR=" % (where, raw))
+        name = latex_escape(name)
+        if CARGO_ORG_RE.search(name):
+            out.append("{" + name + "}")
+        elif "," in name or re.search(r"\band\b", name, re.IGNORECASE) or "{" in name:
+            raise BibError("%s: author %r would be misread by BibTeX; ask the owner for "
+                           "AUTHOR=" % (where, raw))
+        else:
+            out.append(name)
+    return " and ".join(out)
 
 
 def _check_owner_field(option, value, example):
@@ -2085,16 +2347,20 @@ def utc_date(stamp, url):
 
 class ForgeRepo(object):
     """What fetch_url needs from a forge, for one repository pinned to the
-    head of its default branch."""
+    head of its default branch, or to a tag."""
 
     def __init__(self, forge, repo_url, branch, sha, date, name, description, fork,
-                 cff, owner_author):
+                 read_file, owner_author, tag=None):
         self.forge = forge              # "GitHub" or "GitLab (<host>)", for messages
         self.repo_url = repo_url        # the repository's web URL, as the forge gives it
         self.branch, self.sha, self.date = branch, sha, date
+        self.tag = tag                  # the tag pinned (--tag), or None for the branch head
         self.name, self.description, self.fork = name, description, fork
-        self.cff = cff                  # () -> CITATION.cff text at sha, or None
+        self.read_file = read_file      # (path) -> the file's text at sha, or None
         self.owner_author = owner_author  # (log) -> the owner's name as a BibTeX author
+
+    def cff(self):
+        return self.read_file("CITATION.cff")
 
 
 def _check_sha(sha, url):
@@ -2103,19 +2369,36 @@ def _check_sha(sha, url):
     return sha
 
 
-def _github_repo(path, fetcher):
+def _no_tag(tag, repo_url):
+    return BibError("the repository has no tag %r (its tags: %s/tags); find the tag of the "
+                    "version Cargo.lock names in that list (workspaces often tag "
+                    "<crate>-v<version>)" % (tag, repo_url.rstrip("/")))
+
+
+def _github_repo(path, fetcher, tag=None):
+    """GitHub's REST API, unauthenticated: the repository, the head commit of
+    its default branch (or the commit `tag` names, after checking that the
+    tag exists: /git/ref/tags/<tag>, so a branch name is not taken for a
+    tag), and files at that commit."""
     base = "%s/repos/%s" % (GITHUB_API, path)
     info = _json(fetcher(base, GITHUB_JSON), base)
     branch = _need(info, ["default_branch"], base)
     repo_url = _need(info, ["html_url"], base)
-    commit_api = "%s/commits/%s" % (base, urllib.parse.quote(branch, safe=""))
+    if tag is not None:
+        try:
+            fetcher("%s/git/ref/tags/%s" % (base, urllib.parse.quote(tag, safe="/")),
+                    GITHUB_JSON)
+        except NotFound:
+            raise _no_tag(tag, repo_url)
+    commit_api = "%s/commits/%s" % (base, urllib.parse.quote(tag or branch, safe=""))
     commit = _json(fetcher(commit_api, GITHUB_JSON), commit_api)
     sha = _check_sha(_need(commit, ["sha"], commit_api), commit_api)
     date = utc_date(_need(commit, ["commit", "committer", "date"], commit_api), commit_api)
 
-    def cff():
+    def read_file(name):
         try:
-            return fetcher("%s/contents/CITATION.cff?ref=%s" % (base, sha), GITHUB_RAW)
+            return fetcher("%s/contents/%s?ref=%s" % (base, urllib.parse.quote(name, safe="/"),
+                                                      sha), GITHUB_RAW)
         except NotFound:
             return None
 
@@ -2123,7 +2406,8 @@ def _github_repo(path, fetcher):
         return _github_owner_author(info, base, fetcher, log)
 
     return ForgeRepo("GitHub", repo_url, branch, sha, date, _need(info, ["name"], base),
-                     info.get("description"), bool(info.get("fork")), cff, owner_author)
+                     info.get("description"), bool(info.get("fork")), read_file, owner_author,
+                     tag)
 
 
 def _github_owner_author(info, base, fetcher, log):
@@ -2143,9 +2427,10 @@ def _github_owner_author(info, base, fetcher, log):
     return author
 
 
-def _gitlab_repo(host, path, fetcher):
+def _gitlab_repo(host, path, fetcher, tag=None):
     """GitLab's REST API (v4), unauthenticated: the project, the head commit
-    of its default branch, and CITATION.cff at that commit."""
+    of its default branch (or the commit of `tag`, from
+    /repository/tags/<tag>), and files at that commit."""
     base = "https://%s/api/v4/projects/%s" % (host, urllib.parse.quote(path, safe=""))
     info = _json(fetcher(base, None), base)
     branch = _need(info, ["default_branch"], base)
@@ -2153,14 +2438,24 @@ def _gitlab_repo(host, path, fetcher):
     if urllib.parse.urlsplit(repo_url).hostname != host:
         raise BibError("unexpected response from %s: web_url %r is not on %s"
                        % (base, repo_url, host))
-    commit_api = "%s/repository/commits/%s" % (base, urllib.parse.quote(branch, safe=""))
-    commit = _json(fetcher(commit_api, None), commit_api)
+    if tag is not None:
+        tag_api = "%s/repository/tags/%s" % (base, urllib.parse.quote(tag, safe=""))
+        try:
+            commit_api, commit = tag_api, _json(fetcher(tag_api, None), tag_api).get("commit")
+        except NotFound:
+            raise _no_tag(tag, repo_url + "/-")
+        if not isinstance(commit, dict):
+            raise BibError("unexpected response from %s: no commit" % tag_api)
+    else:
+        commit_api = "%s/repository/commits/%s" % (base, urllib.parse.quote(branch, safe=""))
+        commit = _json(fetcher(commit_api, None), commit_api)
     sha = _check_sha(_need(commit, ["id"], commit_api), commit_api)
     date = utc_date(_need(commit, ["committed_date"], commit_api), commit_api)
 
-    def cff():
+    def read_file(name):
         try:
-            return fetcher("%s/repository/files/CITATION.cff/raw?ref=%s" % (base, sha), None)
+            return fetcher("%s/repository/files/%s/raw?ref=%s"
+                           % (base, urllib.parse.quote(name, safe=""), sha), None)
         except NotFound:
             return None
 
@@ -2178,26 +2473,87 @@ def _gitlab_repo(host, path, fetcher):
 
     return ForgeRepo("GitLab (%s)" % host, repo_url, branch, sha, date,
                      _need(info, ["name"], base), info.get("description"),
-                     bool(info.get("forked_from_project")), cff, owner_author)
+                     bool(info.get("forked_from_project")), read_file, owner_author, tag)
 
 
-def fetch_url(url, bib, fetcher=fetch, log=None, author=None):
+def _cargo_author(repo, cargo_toml, log):
+    """The BibTeX author from the crate's Cargo.toml at the pinned commit
+    (`cargo_toml`, a path in the repository, or None for the root's
+    Cargo.toml), following authors.workspace = true to the root's
+    [workspace.package]; None when there is no such file (unless
+    `cargo_toml` names it) or it gives no authors. Raises BibError."""
+    path = cargo_toml or CARGO_TOML
+    text = repo.read_file(path)
+    if text is None:
+        if cargo_toml:
+            raise BibError("the repository has no %s at commit %s" % (path, repo.sha))
+        log("the repository has no %s at its root" % CARGO_TOML)
+        return None
+    found = cargo_authors(text, path)
+    names, source = found["package"], "%s's [package]" % path
+    if names == CARGO_WORKSPACE:
+        if path == CARGO_TOML:
+            ws = found
+        else:
+            root = repo.read_file(CARGO_TOML)
+            if root is None:
+                raise BibError("%s has authors.workspace = true, but the repository has no %s "
+                               "at its root; ask the owner for AUTHOR=" % (path, CARGO_TOML))
+            ws = cargo_authors(root, CARGO_TOML)
+        names = ws["workspace"]
+        source = "%s's [workspace.package], which %s's authors.workspace = true names" % (
+            CARGO_TOML, path)
+        if not names:
+            raise BibError("%s has authors.workspace = true, but %s's [workspace.package] has "
+                           "no authors; ask the owner for AUTHOR=" % (path, CARGO_TOML))
+    elif names is None and not found["has_package"] and found["workspace"]:
+        names = found["workspace"]
+        source = ("%s's [workspace.package] (a workspace root, no [package]: pass "
+                  "CARGO_TOML=<crate>/Cargo.toml for the crate's own)" % path)
+    if not names:
+        log("%s at commit %s gives no authors" % (path, repo.sha))
+        return None
+    author = cargo_author_field(names, path)
+    log("author: from %s at commit %s, emails dropped: %s" % (source, repo.sha, author))
+    log("  if it is doubtful for this crate (one maintainer of a large project, an organisation "
+        "for a personal crate), ask the owner and add again with AUTHOR=")
+    return author
+
+
+def fetch_url(url, bib, fetcher=fetch, log=None, author=None, tag=None, cargo_toml=None):
     """A software entry for a repository on GitHub or an allowed GitLab
-    instance, pinned to the latest commit of its default branch. Source
-    order: the repository's CITATION.cff at that commit, unless its
-    preferred-citation DOI is already in `bib`; then (or without a
-    CITATION.cff) the forge's repository and owner metadata. A CITATION.cff
-    that gives the software a DOI is refused: add the DOI. `author`
-    (--author, given by the owner) replaces the owner's name when forge
-    metadata is used; with a CITATION.cff it is refused."""
+    instance, pinned to `tag` (--tag) or else to the latest commit of its
+    default branch. Source order for the authors: the repository's
+    CITATION.cff at that commit, unless its preferred-citation DOI is
+    already in `bib`; then (or without a CITATION.cff) the authors of the
+    crate's Cargo.toml (`cargo_toml`, default the root's); then the forge's
+    owner metadata. A CITATION.cff that gives the software a DOI is
+    refused: add the DOI. `author` (--author, given by the owner) replaces
+    Cargo.toml's authors and the owner's name; with a CITATION.cff it is
+    refused, and so is `cargo_toml`."""
     log = log or (lambda msg: None)
     if author is not None:
         author = check_author(author)
+    if tag is not None:
+        tag = check_tag(tag)
+    if cargo_toml is not None:
+        cargo_toml = check_cargo_toml(cargo_toml)
+        if author is not None:
+            raise BibError("--cargo-toml names where the authors are read, and --author gives "
+                           "them: give one")
     forge, host, path = parse_forge_url(url)
-    repo = _github_repo(path, fetcher) if forge == "github" else _gitlab_repo(host, path, fetcher)
+    if forge == "github":
+        repo = _github_repo(path, fetcher, tag)
+    else:
+        repo = _gitlab_repo(host, path, fetcher, tag)
     sha, date = repo.sha, repo.date
-    log("pinned %s at commit %s (%s), the head of its default branch %s"
-        % (repo.repo_url, sha, date, repo.branch))
+    if tag is not None:
+        log("pinned %s at tag %s: commit %s (%s)" % (repo.repo_url, tag, sha, date))
+    else:
+        log("pinned %s at commit %s (%s), the head of its default branch %s"
+            % (repo.repo_url, sha, date, repo.branch))
+        log("  no TAG= given: a crate the build uses is pinned to its release instead: its "
+            "version in Cargo.lock, the matching tag in the repository's tag list, then TAG=")
 
     cff_text = repo.cff()
     if cff_text is not None:
@@ -2217,26 +2573,34 @@ def fetch_url(url, bib, fetcher=fetch, log=None, author=None):
             if author is not None:
                 raise BibError("the repository's CITATION.cff names the authors; --author is "
                                "only for entries built from forge metadata")
+            if cargo_toml is not None:
+                raise BibError("the repository's CITATION.cff names the authors; --cargo-toml "
+                               "is only for entries without one")
             if not cff["title"] or not cff["authors"]:
                 raise BibError("the repository's CITATION.cff has no title or no authors")
             log("using the repository's CITATION.cff at commit %s" % sha)
             year = (cff["date_released"] or date)[:4]
             authors = " and ".join(cff_author(a) for a in cff["authors"])
             return software_entry(authors, latex_escape(cff["title"]), year, repo.repo_url,
-                                  sha, date)
+                                  sha, date, tag)
     else:
         log("the repository has no CITATION.cff; using %s metadata" % repo.forge)
 
     if author is not None:
-        log("author: %s (given with --author; the owner's name on %s is not used)"
-            % (author, repo.forge))
+        log("author: %s (given with --author; Cargo.toml and the owner's name on %s are not "
+            "used)" % (author, repo.forge))
     else:
-        author = repo.owner_author(log)
+        author = _cargo_author(repo, cargo_toml, log)
+        if author is None:
+            author = repo.owner_author(log)
+            log("  the owner may be a maintainer, a group or a mirror's owner rather than the "
+                "code's authors: ask the owner, and add again with AUTHOR= if it is not right")
     if repo.description:
         log("repository description (not written): %s" % repo.description)
     if repo.fork:
         log("note: %s marks this repository as a fork" % repo.forge)
-    return software_entry(author, latex_escape(repo.name), date[:4], repo.repo_url, sha, date)
+    return software_entry(author, latex_escape(repo.name), date[:4], repo.repo_url, sha, date,
+                          tag)
 
 
 # ---------------------------------------------------------------------------
@@ -2916,6 +3280,9 @@ def cmd_add(args):
         raise BibError("give exactly one of --doi, --arxiv, --url and --manual")
     pmlr = bool(args.url) and is_pmlr_url(args.url)
     source = "doi" if args.doi else "arxiv" if args.arxiv else "pmlr" if pmlr else "url"
+    for opt in ("tag", "cargo_toml"):
+        if getattr(args, opt) is not None and source != "url":
+            raise BibError("--%s is only for a software --url" % opt.replace("_", "-"))
     check_overrides(source, args.author, args.title, args.pdf)
     pdf = check_pdf(args.pdf) if args.pdf is not None else None
     bib = read_bib(args.bib)
@@ -2927,7 +3294,8 @@ def cmd_add(args):
     elif pmlr:
         entry = fetch_pmlr(args.url, log=_log)
     else:
-        entry = fetch_url(args.url, bib, log=_log, author=args.author)
+        entry = fetch_url(args.url, bib, log=_log, author=args.author, tag=args.tag,
+                          cargo_toml=args.cargo_toml)
     software = source == "url"
     key = add_entry(bib, entry, args.surname or None, grandfathered, log=_log,
                     convert=not software, title=args.title,
@@ -2938,6 +3306,9 @@ def cmd_add(args):
 
 
 def cmd_add_manual(args):
+    for opt in ("tag", "cargo_toml"):
+        if getattr(args, opt) is not None:
+            raise BibError("--%s is only for a software --url" % opt.replace("_", "-"))
     if args.doi or args.arxiv:
         raise BibError("--manual is for works with no DOI or arXiv id: give --url (the work's "
                        "landing page, handle or the authors' copy) instead")
@@ -2999,6 +3370,12 @@ def main(argv=None):
                    "https://<host>/<group>/.../<project> on a GitLab host in GITLAB_HOSTS; a "
                    "PMLR paper page, https://proceedings.mlr.press/v<N>/<id>.html; with "
                    "--manual, the work's url (not fetched, only checked to exist)")
+    a.add_argument("--tag", help="with a software --url: pin the commit of this release tag "
+                   "(the version Cargo.lock names, found in the repository's tag list) instead "
+                   "of the default branch's head; the note names it")
+    a.add_argument("--cargo-toml", metavar="PATH", help="with a software --url: the crate's "
+                   "Cargo.toml, a path in the repository (default: Cargo.toml at its root), "
+                   "whose authors are used when there is no CITATION.cff")
     a.add_argument("--manual", metavar="KIND", help="a work with no record to fetch: %s, every "
                    "field given from the --pdf or --notes (see manual_entry)"
                    % " | ".join(sorted(MANUAL_TYPES)))
@@ -3018,7 +3395,8 @@ def main(argv=None):
     a.add_argument("--school", help="with --manual phdthesis or mastersthesis")
     a.add_argument("--surname", help="override the key's surname part (see the module docstring)")
     a.add_argument("--author", help="with --url and no usable CITATION.cff: the BibTeX author "
-                   "field, given by the owner, instead of the forge owner's name; with "
+                   "field, given by the owner, instead of Cargo.toml's authors or the forge "
+                   "owner's name; with "
                    "--doi and --pdf: the authors as the PDF lists them (see apply_author)")
     a.add_argument("--title", help="with --doi or --arxiv: the title, given by the owner from "
                    "the paper, when the fetched one is cut short or wrongly cased; any title "
