@@ -5,6 +5,9 @@
       "files": [
         { "src": "sync/sync.py", "dest": "tools/workflow/sync.py", "render": false },
         { "src": "sync/ci.py", "dest": "tools/workflow/ci.py", "render": false }
+      ],
+      "seed": [
+        { "src": "seed/gitignore", "dest": ".gitignore" }
       ]
     },
     "process": {
@@ -19,6 +22,18 @@
         { "src": "process/design_docs/_related-work-template.md", "dest": "design_docs/_related-work-template.md" },
         { "src": "process/.claude/skills/implement-proposal/SKILL.md", "dest": ".claude/skills/implement-proposal/SKILL.md" },
         { "src": "process/.claude/skills/tex-topic/SKILL.md", "dest": ".claude/skills/tex-topic/SKILL.md" }
+      ],
+      "seed": [
+        { "src": "seed/AGENTS.md", "dest": "AGENTS.md" },
+        { "src": "seed/CLAUDE.md", "dest": "CLAUDE.md" },
+        { "src": "seed/README.md", "dest": "README.md" },
+        { "src": "seed/design_docs/README.md", "dest": "design_docs/README.md" },
+        { "src": "seed/design_docs/architecture.md", "dest": "design_docs/architecture.md" },
+        { "src": "seed/design_docs/reports/README.md", "dest": "design_docs/reports/README.md" },
+        { "src": "seed/design_docs/proposals/.gitkeep", "dest": "design_docs/proposals/.gitkeep" },
+        { "src": "seed/design_docs/decisions/.gitkeep", "dest": "design_docs/decisions/.gitkeep" },
+        { "src": "seed/design_docs/archive/.gitkeep", "dest": "design_docs/archive/.gitkeep" },
+        { "src": "seed/prompts/.gitkeep", "dest": "prompts/.gitkeep" }
       ]
     },
     "bibtool": {
@@ -61,6 +76,10 @@
         { "src": "bibtool/fixtures/handle-2152-3170.json", "dest": "tools/bibtool/fixtures/handle-2152-3170.json", "render": false },
         { "src": "bibtool/fixtures/pmlr-v306-afshani26a.html", "dest": "tools/bibtool/fixtures/pmlr-v306-afshani26a.html", "render": false },
         { "src": "bibtool/workflow-plainnat.bst", "dest": "tex/bib/workflow-plainnat.bst", "render": false, "if": "bibtool.bst" }
+      ],
+      "seed": [
+        { "src": "seed/bib/project.bib", "dest": "{{bib}}" },
+        { "src": "seed/bib/corrections.json", "dest": "{{corrections}}" }
       ]
     },
     "tex": {
@@ -97,6 +116,15 @@
         { "src": "tex/selftest/shards/undefined-cite/long.tex", "dest": "tex/selftest/shards/undefined-cite/long.tex" },
         { "src": "tex/selftest/shards/undefined-ref/long.tex", "dest": "tex/selftest/shards/undefined-ref/long.tex", "render": false },
         { "src": "tex/selftest/shards/usepackage/long.tex", "dest": "tex/selftest/shards/usepackage/long.tex", "render": false }
+      ],
+      "seed": [
+        { "src": "seed/tex/STYLE-project.md", "dest": "tex/STYLE-project.md" },
+        { "src": "seed/tex/WORKFLOW-project.md", "dest": "tex/WORKFLOW-project.md" },
+        { "src": "seed/tex/preamble/project-local.sty", "dest": "tex/preamble/{{name}}-local.sty" },
+        { "src": "seed/tex/shards/example/long.tex", "dest": "tex/shards/example/long.tex" },
+        { "src": "seed/tex/shards/example-crossref/long.tex", "dest": "tex/shards/example-crossref/long.tex" },
+        { "src": "seed/tex/docs/example-article/main.tex", "dest": "tex/docs/example-article/main.tex" },
+        { "src": "seed/tex/docs/example-acm/main.tex", "dest": "tex/docs/example-acm/main.tex" }
       ]
     }
   },
