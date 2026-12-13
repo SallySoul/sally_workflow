@@ -5,6 +5,9 @@
 
     python3 tools/workflow/sync.py --from <path or URL> [--rev <commit>]
     python3 tools/workflow/sync.py --check
+    python3 <sally_workflow>/sync/sync.py --init --from <path or URL> [--rev <commit>]
+        [--name NAME] [--owner OWNER] [--components process,bibtool,tex]
+        [--bib tex/bib/<name>.bib] [--check-command CMD] [--example SLOT=TEXT ...]
 
 --from renders every managed file for this project (workflow.json), writes
 them and records them in workflow.lock: the source commit, a hash of the
@@ -19,6 +22,17 @@ since the last sync, if a managed file is missing or differs from the hash
 in the lock, or if the lock's commit is not a clean commit of the source
 ("-dirty": rendered from uncommitted files). CI runs it
 (tools/workflow/ci.py, job `workflow`).
+
+--init makes a new project in the git repository at --root (default: the
+current directory), which must be the top of its work tree and hold none
+of the files init writes. It asks for the settings that are not given as
+flags (when it runs in a terminal), checks them as sync does, writes
+workflow.json and the seeded files (the project's own from then on: the
+root AGENTS.md, CLAUDE.md and README.md, the design_docs indexes, the
+.bib, and with the tex component its companions and template shards and
+documents), then syncs and prints the checks to run. The project's CI
+jobs start empty: ci.py runs the common jobs until the project adds its
+own under "ci": {"jobs": [...]}.
 
 Sync writes only the files the manifest names, and removes only files
 that an earlier sync wrote and that are unedited. Every path, in the
@@ -104,7 +118,10 @@ def load_json(path, what):
 
 
 def load_config(root):
-    config = load_json(os.path.join(root, CONFIG), CONFIG)
+    return check_config(load_json(os.path.join(root, CONFIG), CONFIG))
+
+
+def check_config(config):
     if not isinstance(config, dict):
         raise Error("%s must hold an object" % CONFIG)
     for key in REQUIRED:
@@ -380,20 +397,32 @@ def diff(path, old, new):
     return "".join(lines)
 
 
+def render_source(source, commit, local, config):
+    """The managed files and the commit to record, "-dirty" if a file
+    rendering read is uncommitted in a local checkout."""
+    rendered, sources = render_all(source, config)
+    if local and commit != "unknown":
+        if git(["status", "--porcelain", "--"] + sources, cwd=source):
+            commit += "-dirty"
+    return rendered, commit
+
+
 def sync(root, src, rev, force, out=sys.stdout):
     config = load_config(root)
-    lock = load_lock(root) or {"files": {}}
-    locked = lock["files"]
     tmp = tempfile.mkdtemp(prefix="sally-sync-")
     try:
         source, commit, local = fetch_source(src, rev, tmp)
-        rendered, sources = render_all(source, config)
-        if local and commit != "unknown":
-            if git(["status", "--porcelain", "--"] + sources, cwd=source):
-                commit += "-dirty"
+        rendered, commit = render_source(source, commit, local, config)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
+    return write_managed(root, config, rendered, commit, force, out)
 
+
+def write_managed(root, config, rendered, commit, force, out):
+    """Write the rendered managed files and the lock, unless that would
+    lose local text (and --force is not given)."""
+    lock = load_lock(root) or {"files": {}}
+    locked = lock["files"]
     for dest in set(rendered) | set(locked):
         inside(root, dest)
     writes, removes, blocked = [], [], []
@@ -446,6 +475,162 @@ def sync(root, src, rev, force, out=sys.stdout):
     return 0
 
 
+# --- A new project -----------------------------------------------------
+
+# What init asks for, with its defaults; "bib" defaults from the name.
+INIT_COMPONENTS = "process,bibtool,tex"
+INIT_CHECK_COMMAND = "python3 tools/workflow/ci.py"
+
+
+def init_config(opts, ask=None):
+    """workflow.json for a new project, from the flags in `opts` (a dict),
+    asking `ask(prompt)` for those not given when it is set. Defaults:
+    every component, bib tex/bib/<name>.bib, no project CI jobs, and with
+    bibtool its user agent, an empty corrections table beside the .bib and,
+    with tex, the workflow-plainnat style."""
+
+    def value(key, prompt, default=None):
+        v = opts.get(key)
+        if v is None and ask is not None:
+            shown = " [%s]" % default if default else ""
+            v = ask("%s%s: " % (prompt, shown)).strip() or None
+        if v is None:
+            v = default
+        if not v:
+            raise Error("init needs --%s" % key.replace("_", "-"))
+        return v
+
+    name = value("name", "Project name (lower-case letters, with the tex component)")
+    owner = value("owner", "Owner, as template author lines name them")
+    comps = value("components", "Components", INIT_COMPONENTS)
+    comps = [c.strip() for c in comps.split(",") if c.strip()]
+    bib = value("bib", "Bibliography", "tex/bib/%s.bib" % name)
+    config = {
+        "name": name,
+        "owner": owner,
+        "bib": bib,
+        "check_command": opts.get("check_command") or INIT_CHECK_COMMAND,
+        "components": comps,
+        "examples": dict(opts.get("examples") or {}),
+    }
+    if "bibtool" in comps:
+        bib_dir = os.path.dirname(bib)
+        config["bibtool"] = {
+            "user_agent": "%s-bibtool/1 (Python urllib)" % name,
+            "corrections": (bib_dir + "/" if bib_dir else "") + "corrections.json",
+        }
+        if "tex" in comps:
+            config["bibtool"]["bst"] = True
+    config["ci"] = {"jobs": []}
+    check_config(config)
+    if "process" not in comps:
+        raise Error("init makes a project with the process component (its seeded "
+                    "files point to workflow/); components: %s" % ", ".join(comps))
+    return config
+
+
+def render_seeds(source, config):
+    """The seeded files of a new project: {dest: bytes}. They are rendered
+    like managed files, with two more values: components.<c>, set when the
+    project has component c, and corrections, the corrections table's path."""
+    manifest = load_json(os.path.join(source, MANIFEST), "the source's " + MANIFEST)
+    comps = manifest["components"]
+    v = values(config, manifest.get("examples", {}))
+    for name, comp in comps.items():
+        if not comp.get("always"):
+            v["components." + name] = "true" if name in config["components"] else ""
+    v["corrections"] = config.get("bibtool", {}).get("corrections", "")
+    files = {}
+    for name, comp in comps.items():
+        if not comp.get("always") and name not in config["components"]:
+            continue
+        for entry in comp.get("seed", []):
+            dest = render(entry["dest"], v, MANIFEST)
+            check_dest(dest)
+            if dest in files:
+                raise Error("the manifest seeds %s twice" % dest)
+            data = read_bytes(os.path.join(source, entry["src"]))
+            if data is None:
+                raise Error("the source lacks %s" % entry["src"])
+            files[dest] = render(data.decode("utf-8"), v, entry["src"]).encode("utf-8")
+    return files
+
+
+def format_json(value, indent=0):
+    """JSON as a person would write workflow.json: an object's keys one to
+    a line, a list of plain values on one line."""
+    pad = "  " * indent
+    if isinstance(value, dict) and value:
+        items = ["%s  %s: %s" % (pad, json.dumps(k), format_json(v, indent + 1))
+                 for k, v in value.items()]
+        return "{\n" + ",\n".join(items) + "\n" + pad + "}"
+    if isinstance(value, list) and any(isinstance(x, (dict, list)) for x in value):
+        items = ["%s  %s" % (pad, format_json(x, indent + 1)) for x in value]
+        return "[\n" + ",\n".join(items) + "\n" + pad + "]"
+    return json.dumps(value, ensure_ascii=False)
+
+
+def init(root, src, rev, opts, ask=None, out=sys.stdout):
+    top = None
+    try:
+        top = git(["rev-parse", "--show-toplevel"], cwd=root)
+    except (subprocess.CalledProcessError, FileNotFoundError, NotADirectoryError):
+        pass
+    if top is None or os.path.realpath(top) != os.path.realpath(root):
+        raise Error("init runs at the top of a git repository (git init first): %s" % root)
+    for name in (CONFIG, LOCK):
+        if os.path.lexists(os.path.join(root, name)):
+            raise Error("%s already holds %s: init is for a new project; "
+                        "sync --from updates an existing one" % (root, name))
+    config = init_config(opts, ask)
+    tmp = tempfile.mkdtemp(prefix="sally-init-")
+    try:
+        source, commit, local = fetch_source(src, rev, tmp)
+        rendered, commit = render_source(source, commit, local, config)
+        seeded = render_seeds(source, config)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    both = sorted(set(seeded) & set(rendered))
+    if both:
+        raise Error("the manifest both seeds and manages %s" % ", ".join(both))
+    present = []
+    for dest in sorted(set(seeded) | set(rendered)):
+        inside(root, dest)
+        if os.path.lexists(os.path.join(root, dest)):
+            present.append(dest)
+    if present:
+        raise Error("init writes only new files, and these exist: %s. Nothing written."
+                    % ", ".join(present))
+
+    for dest in sorted(seeded):
+        path = os.path.join(root, dest)
+        os.makedirs(os.path.dirname(path) or root, exist_ok=True)
+        with open(path, "wb") as f:
+            f.write(seeded[dest])
+    with open(os.path.join(root, CONFIG), "w", encoding="utf-8") as f:
+        f.write(format_json(config) + "\n")
+    out.write("init: wrote %s and %d seeded file(s), the project's own from now on.\n"
+              % (CONFIG, len(seeded)))
+    code = write_managed(root, config, rendered, commit, False, out)
+    if code != 0:
+        return code
+    common = ["workflow"] + (["tex"] if "tex" in config["components"] else
+                             ["bibtool"] if "bibtool" in config["components"] else [])
+    out.write(
+        "\nNext, in %s:\n"
+        "  python3 tools/workflow/sync.py --check\n"
+        "  python3 tools/workflow/ci.py --all\n"
+        "then commit everything (init commits nothing).\n"
+        "CI: ci.jobs in %s is empty, so ci.py runs the common jobs only (%s).\n"
+        "Add the project's own (its tests, linters, builds) under \"ci\": {\"jobs\": [...]};\n"
+        "python3 tools/workflow/ci.py --help gives the format.\n"
+        % (root, CONFIG, ", ".join(common)))
+    if commit.endswith("-dirty") or commit == "unknown":
+        out.write("note: the lock's rev is %s, so sync --check fails until the project "
+                  "syncs again from a committed source.\n" % commit)
+    return 0
+
+
 def check(root, out=sys.stdout):
     config = load_config(root)
     lock = load_lock(root)
@@ -495,14 +680,40 @@ def main(argv=None):
                       help="sally_workflow checkout or clone URL to sync from")
     mode.add_argument("--check", action="store_true",
                       help="check the managed files against workflow.lock (offline)")
+    p.add_argument("--init", action="store_true",
+                   help="make a new project here (with --from); see below")
     p.add_argument("--rev", help="commit of the source to use (default: its HEAD)")
     p.add_argument("--force", action="store_true",
                    help="overwrite managed files even where edited here")
-    p.add_argument("--root", help="project root (default: nearest directory with workflow.json)")
+    p.add_argument("--root", help="project root (default: nearest directory with "
+                   "workflow.json; with --init, the current directory)")
+    new = p.add_argument_group("settings of a new project (with --init)")
+    new.add_argument("--name", help="the project's name")
+    new.add_argument("--owner", help="its owner, as template author lines name them")
+    new.add_argument("--components", help="comma-separated (default %s)" % INIT_COMPONENTS)
+    new.add_argument("--bib", help="its one bibliography (default tex/bib/<name>.bib)")
+    new.add_argument("--check-command", help="default %s" % INIT_CHECK_COMMAND)
+    new.add_argument("--example", action="append", default=[], metavar="SLOT=TEXT",
+                     help="example wording for a slot of manifest.json's examples")
     args = p.parse_args(argv)
     if args.check and (args.rev or args.force):
         p.error("--rev and --force go with --from")
+    opts = {k: getattr(args, k) for k in ("name", "owner", "components", "bib", "check_command")}
+    if not args.init and (any(v is not None for v in opts.values()) or args.example):
+        p.error("--name, --owner, --components, --bib, --check-command and --example go with --init")
+    if args.init and (args.check or args.force):
+        p.error("--init goes with --from (and --rev), not --check or --force")
     try:
+        if args.init:
+            examples = {}
+            for item in args.example:
+                slot, eq, text = item.partition("=")
+                if not eq or not slot:
+                    raise Error("--example takes SLOT=TEXT, not %r" % item)
+                examples[slot] = text
+            opts["examples"] = examples
+            ask = input if sys.stdin.isatty() else None
+            return init(os.path.abspath(args.root or os.getcwd()), args.src, args.rev, opts, ask)
         root = os.path.abspath(args.root) if args.root else find_root(os.getcwd())
         if args.check:
             return check(root)
