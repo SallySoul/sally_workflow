@@ -24,7 +24,7 @@ library only and Python 3.9 compatible, so it runs with macOS's
                         YEAR=... [MONTH=aug] ACCESSED=YYYY-MM-DD URL=...
     make -C tex bib-add MANUAL=incollection PDF=<saved chapter.pdf> AUTHOR=... TITLE=...
                         BOOKTITLE=... PUBLISHER=... YEAR=... URL=...
-                        [EDITOR=...] [CHAPTER=N] [PAGES=N--M]
+                        [EDITORS=...] [CHAPTER=N] [PAGES=N--M]
     make -C tex bib-refresh KEY=<key> [TITLE=...] [SURNAME=...] [REKEY=1]
                                       [PDF=... AUTHOR=...]
     make -C tex bib-check
@@ -509,8 +509,9 @@ root to an existing NOTES.md, on a web page at www.shadertoy.com only; a
 url on shadertoy.com is https://www.shadertoy.com/view/<id>; a software
 entry (@misc with a forge url) has note = {Commit <40-hex sha>, <date>}
 or {Version <tag>, commit <40-hex sha>, <date>}; no @misc has a journal
-(neither style prints it; a conference paper is @inproceedings); no text stands between entries (comments go in the header, before the
-first entry). `add` and `refresh` run the same check on the file with the
+(neither style prints it; a conference paper is @inproceedings); no text
+stands between entries (comments go in the header, before the first
+entry). `add` and `refresh` run the same check on the file with the
 new entry in place, before writing, and refuse (writing nothing) if it
 fails: they never write what `check` rejects.
 
@@ -1448,9 +1449,12 @@ def check_bib(bib, grandfathered=frozenset()):
         if m:
             bad(e, m)
         if e.entry_type.lower() == "misc" and e.get("journal") is not None:
-            bad(e, "a @misc entry has a journal field, which no style prints for @misc (a "
-                "conference paper is @inproceedings with a booktitle; bibtool add converts "
-                "Eurographics records)")
+            bad(e, "a @misc entry has a journal field, which no style prints for @misc; the "
+                "record was not recognised as a Eurographics paper (publisher The Eurographics "
+                "Association), the one kind bibtool writes as @inproceedings. Stop and ask the "
+                "owner: the corrections table changes fields, not the type, so such a record "
+                "needs another source for the work or a conversion added to bibtool in "
+                "sally_workflow")
         for p in markup_problems(e):
             bad(e, p)
     return problems

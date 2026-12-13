@@ -42,7 +42,7 @@
     "tex/selftest/shards/undefined-ref/long.tex": "sha256:940c80f21a2666b73c977953c21b6d32b0c24e61be3d3b71661847794a01bd6e",
     "tex/selftest/shards/usepackage/long.tex": "sha256:34ecee6cfa9e4ce22eae3aa3354cc7ec4f7444ca23d5b98eab8901bc434bce15",
     "tex/texlive-packages.txt": "sha256:2f130704d9c2d8b832e3d15219f0a970798943d2a5185c570ba30fe3df67bcbc",
-    "tools/bibtool/bibtool.py": "sha256:24805ee07389cb6dada56c517ce21bf52a83d4e3bc21e70b59c2ae2183c184e6",
+    "tools/bibtool/bibtool.py": "sha256:1c08a467ca84b4fcb5d40521d47468455fb5b9a295a0bc63422034daf4fec188",
     "tools/bibtool/fixtures/arxiv-0901.4107.bib": "sha256:9326c3c7d6bd6313ba8210e1a2ab0a0bd15cb440060f24632488d30edc40d404",
     "tools/bibtool/fixtures/cargo-bytemuck.toml": "sha256:3e6f576a4609bee2c85fc04e114cb79bdb9009a031e28d17cb281d0504477046",
     "tools/bibtool/fixtures/cargo-rug.toml": "sha256:6b508f4592d293e4c0bbd86ecf9a8c28a1b1c5e08b2cdeac6470f46c5fdf0080",
@@ -107,5 +107,5 @@
     "workflow/README.md": "sha256:592bed97ddbd4cb7ef01cf8883b29dad978e57e14250feb3dc2e51b05c36bbec",
     "workflow/design_docs.md": "sha256:52ae5f6eaf1bc4b1607a77a58f26e2d3383297f620e0cf7b9aca3cddd7d0ab8b"
   },
-  "rev": "6f703b74fac04baf06c95b685d5d6c7249fb1302"
+  "rev": "28d484f87816ece136bccc80d77b42c2a0b2571e"
 }
