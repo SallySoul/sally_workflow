@@ -15,10 +15,17 @@
 #                                  URL= is a GitHub repository or one on a GitLab host
 #                                  bibtool allows (its own and workflow.json's
 #                                  bibtool.gitlab_hosts; a software entry pinned to a
-#                                  commit); SURNAME=<s> overrides the key's surname part;
-#                                  AUTHOR='<Last, First and ...>' (URL= only) replaces the
-#                                  forge owner's name when the repository has no usable
-#                                  CITATION.cff (the owner gives it, never memory);
+#                                  commit); TAG=<tag> (URL= only) pins the commit of that
+#                                  release tag (the version Cargo.lock names) instead of
+#                                  the default branch's head; CARGO_TOML=<path> (URL=
+#                                  only) names the crate's Cargo.toml in the repository
+#                                  (default: Cargo.toml at its root), whose authors are
+#                                  used when there is no CITATION.cff;
+#                                  SURNAME=<s> overrides the key's surname part;
+#                                  AUTHOR='<Last, First and ...>' (URL= only) replaces
+#                                  Cargo.toml's authors or the forge owner's name when the
+#                                  repository has no usable CITATION.cff (the owner
+#                                  gives it, never memory);
 #                                  TITLE='<title>' (DOI=/ARXIV= only) fixes a cut-short or
 #                                  wrongly cased fetched title (the owner, from the paper);
 #                                  PDF=<path/to/paper.pdf> (DOI=/ARXIV=) backs an AUTHOR=
@@ -108,8 +115,9 @@ check: bib-check $(SHARD_CHECKS) $(DOC_CHECKS)
 
 # Fetch one entry from its source (never from memory) and insert it sorted.
 # The tool prints the new key, and every field it converted from source
-# markup (HTML) to LaTeX; for URL=, the pinned commit and which source it
-# used (CITATION.cff or the forge's metadata). If the fetch fails, record it and move on.
+# markup (HTML) to LaTeX; for URL=, the pinned commit (of TAG=, if given)
+# and which source it used for the authors (CITATION.cff, Cargo.toml or the
+# forge's metadata). If the fetch fails, record it and move on.
 # PDF= names a local copy of the paper that an AUTHOR= (DOI=) or a TITLE= with
 # other words than the fetched title was read from; its basename is recorded
 # in the entry's pdfsource field. URL= is a code repository or a PMLR paper
@@ -122,13 +130,13 @@ check: bib-check $(SHARD_CHECKS) $(DOC_CHECKS)
 # hand-over). Any non-empty OWNER_CHECKED= means yes, even OWNER_CHECKED=0.
 bib-add:
 	@if [ "$(words $(if $(DOI),x) $(if $(ARXIV),x) $(if $(URL),x))" != 1 ]; then \
-	  echo "usage: make bib-add DOI=<doi> | ARXIV=<id> | URL=<repository or PMLR page> [AUTHOR=<bibtex authors>] [TITLE=<title>] [PDF=<paper.pdf>] [SURNAME=<surname>]" >&2; \
+	  echo "usage: make bib-add DOI=<doi> | ARXIV=<id> | URL=<repository or PMLR page> [TAG=<tag>] [CARGO_TOML=<path>] [AUTHOR=<bibtex authors>] [TITLE=<title>] [PDF=<paper.pdf>] [SURNAME=<surname>]" >&2; \
 	  echo "       make bib-add MANUAL=inproceedings|phdthesis|mastersthesis PDF=<paper.pdf> AUTHOR=... TITLE=... YEAR=... URL=<url> BOOKTITLE=... [PAGES=N--M] | SCHOOL=... [OWNER_CHECKED=1]" >&2; \
 	  echo "       make bib-add MANUAL=webpage PDF=<saved page.pdf> | NOTES=<path/to/NOTES.md> AUTHOR=... TITLE=... [YEAR=...] ACCESSED=YYYY-MM-DD URL=<url> [OWNER_CHECKED=1]" >&2; \
 	  echo "       make bib-add MANUAL=talk PDF=<slides.pdf> AUTHOR=... TITLE=... EVENT=... YEAR=... [MONTH=aug] ACCESSED=YYYY-MM-DD URL=<url> [OWNER_CHECKED=1]" >&2; \
 	  exit 1; \
 	fi
-	@$(BIBTOOL) add --bib '$(BIB)' $(if $(MANUAL),--manual '$(MANUAL)') $(if $(DOI),--doi '$(DOI)') $(if $(ARXIV),--arxiv '$(ARXIV)') $(if $(URL),--url '$(URL)') $(if $(AUTHOR),--author '$(subst ','\'',$(AUTHOR))') $(if $(TITLE),--title '$(subst ','\'',$(TITLE))') $(if $(PDF),--pdf '$(subst ','\'',$(PDF))') $(if $(YEAR),--year '$(YEAR)') $(if $(BOOKTITLE),--booktitle '$(subst ','\'',$(BOOKTITLE))') $(if $(PAGES),--pages '$(PAGES)') $(if $(SCHOOL),--school '$(subst ','\'',$(SCHOOL))') $(if $(ACCESSED),--accessed '$(ACCESSED)') $(if $(EVENT),--event '$(subst ','\'',$(EVENT))') $(if $(MONTH),--month '$(MONTH)') $(if $(NOTES),--notes '$(subst ','\'',$(NOTES))') $(if $(OWNER_CHECKED),--owner-checked) $(if $(SURNAME),--surname '$(SURNAME)')
+	@$(BIBTOOL) add --bib '$(BIB)' $(if $(MANUAL),--manual '$(MANUAL)') $(if $(DOI),--doi '$(DOI)') $(if $(ARXIV),--arxiv '$(ARXIV)') $(if $(URL),--url '$(URL)') $(if $(TAG),--tag '$(TAG)') $(if $(CARGO_TOML),--cargo-toml '$(CARGO_TOML)') $(if $(AUTHOR),--author '$(subst ','\'',$(AUTHOR))') $(if $(TITLE),--title '$(subst ','\'',$(TITLE))') $(if $(PDF),--pdf '$(subst ','\'',$(PDF))') $(if $(YEAR),--year '$(YEAR)') $(if $(BOOKTITLE),--booktitle '$(subst ','\'',$(BOOKTITLE))') $(if $(PAGES),--pages '$(PAGES)') $(if $(SCHOOL),--school '$(subst ','\'',$(SCHOOL))') $(if $(ACCESSED),--accessed '$(ACCESSED)') $(if $(EVENT),--event '$(subst ','\'',$(EVENT))') $(if $(MONTH),--month '$(MONTH)') $(if $(NOTES),--notes '$(subst ','\'',$(NOTES))') $(if $(OWNER_CHECKED),--owner-checked) $(if $(SURNAME),--surname '$(SURNAME)')
 
 # Re-fetch an entry already in the bibliography from the source it names
 # (doi, else arXiv eprint, else PMLR page), with today's conversions, and
@@ -151,7 +159,8 @@ bib-refresh:
 # url) is @inproceedings, @phdthesis, @mastersthesis, or @misc marked Web page
 # or Slides of a talk at <event> with note = {Accessed YYYY-MM-DD}, with its
 # fields, a notessource names a NOTES.md (Shadertoy pages only), a Shadertoy
-# url has one form, and a software entry pins a commit. bib-add and
+# url has one form, and a software entry pins a commit (Commit <sha>, <date>,
+# or Version <tag>, commit <sha>, <date>). bib-add and
 # bib-refresh apply the same rules before they write.
 bib-check:
 	@$(BIBTOOL) check --bib '$(BIB)'
