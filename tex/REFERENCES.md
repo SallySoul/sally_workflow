@@ -25,6 +25,9 @@ What stands in for the abstract of a work that has none:
   copy (saved PDF or notes), with the copy named in the hand-over;
 - a talk: its slides, at least the title slide and any outline or summary
   slide;
+- a book: the publisher's description and table of contents; a
+  chapter: its introduction when a copy is at hand (a chapter online: its
+  saved page), else the book's;
 - software: its README at the pinned tag (or commit).
 
 The "what it is" sentence says no more than that text.
@@ -47,7 +50,7 @@ noted.
    on GitHub or an allowed GitLab host, with `TAG=` for the release the
    build uses, §4; or a PMLR paper page; `MANUAL=…`
    with the owner's PDF for a work no source serves:
-   `MANUAL=inproceedings|phdthesis|mastersthesis|webpage|talk`, and
+   `MANUAL=inproceedings|phdthesis|mastersthesis|webpage|talk|incollection`, and
    `NOTES=` for a Shadertoy page backed by the owner's `NOTES.md`, §4).
    Prefer the DOI of the version of record. Review every conversion
    `bib-add` prints (§4). If a fetch fails, record it and move on.
@@ -71,6 +74,7 @@ repository.
 | Oxford Academic, AIP | through the `web-fetch` agent | Readable that way (Oxford's abstract shows even when the article is paywalled). The browser pane got a bot check. |
 | ADS | `scixplorer.org` in the browser pane: search `doi:"<doi>"`, open the record | Good for astrophysics and some CS (it had the SC14 paper). Several `doi:"…"` terms joined by `OR` work; a DOI with parentheses breaks the query parser. |
 | PMLR | `proceedings.mlr.press/v<N>/<id>.html` pages, fetched directly | Abstract and PMLR's BibTeX on the page; `bib-add URL=` takes the BibTeX. PMLR registers no DOIs. |
+| Eurographics Digital Library | `diglib.eg.org` item pages, fetched directly (the DOI's `url`, `…/handle/10.2312/<id>.<first>-<last>`) | The abstract is on the page. Its DOIs (`10.2312/…`) are registered with DataCite, not Crossref (Crossref's API has no record); `bib-add DOI=` writes them as `@inproceedings` (§4). |
 | Handle System | `https://hdl.handle.net/api/handles/<prefix>/<suffix>` | Confirms a handle exists and names the repository page it points to. UT Austin's DSpace (Texas ScholarWorks) answers scripts with 403 even through its REST API and OAI-PMH; read its item page in a browser. |
 | Authors' pages | the authors' own publication lists and copies (e.g. `www3.cs.stonybrook.edu/~rezaul/pubs.html`) | An authors' copy may not print its venue, year or pages; their publication list often does. Usable for `MANUAL=` fields the PDF lacks, named in the hand-over. |
 | iquilezles.org | the owner's own browser, for the articles | The HTML pages answer scripts 404: the owner reads them in their own browser and saves a PDF (`MANUAL=webpage`, AGENTS.md); do not send the browser pane there. Its PDFs (talk slides) are served to scripts. A page's year is on the page ("fBM - 2019"); its author is in `<meta name="author">` and on the site's about page. |
@@ -112,7 +116,11 @@ conversions anyway.
   Without a `CITATION.cff` the authors come from the crate's `Cargo.toml`
   at the pin (`CARGO_TOML=<crate>/Cargo.toml` for a crate in a workspace;
   `authors.workspace = true` is followed to the root's
-  `[workspace.package]`), else the forge owner's name (`{pycodegen}`).
+  `[workspace.package]`; a workspace root with no `[package]` gives its
+  `[workspace.package]` authors), else the forge owner's name
+  (`{pycodegen}`). A root `Cargo.toml` that is missing or that `bibtool`
+  cannot read is skipped with a line saying why (a repository that is not
+  Rust has none).
   `bib-add` prints which. When it is the owner's name, or `Cargo.toml`'s
   authors look doubtful (one maintainer of a large project, an
   organisation for a personal crate), ask the owner for the authors
@@ -127,6 +135,27 @@ conversions anyway.
   Another host is refused with what to do instead (a web page or talk is a
   `MANUAL=` entry); for code on another forge, list the work in the
   hand-over and propose adding the host (AGENTS.md, "Bibliography").
+- **Eurographics papers** (`DOI=10.2312/…`, DataCite): the record is a
+  `@misc` with the conference as `journal`, which neither style prints;
+  `bib-add` writes `@inproceedings` with it as `booktitle`, and `pages`
+  from the handle's suffix (`….001-008` to `1--8`), and prints the
+  conversion. `keywords`, `language` and the upper-case `doi` are kept as
+  fetched. `bib-check` refuses any `@misc` with a `journal`.
+- **Books and chapters with a DOI**: Crossref's records may lack the
+  edition (editions then differ only by year) or the editors, or split a
+  name wrongly (`Kenton Musgrave, F.` for F. Kenton Musgrave's chapter,
+  `10.1016/b978-155860848-1/50045-0`). Fix them with rows in the
+  project's corrections table (AGENTS.md, "Bibliography"): `"fetched":
+  null` adds `edition` or `editor`, a row on `author` re-splits the name,
+  and the key follows the corrected name. Each row names its source (the
+  publisher's page, the book's front matter) and needs the owner's
+  agreement. A record whose author count the publisher's own pages
+  disagree on is a question for the owner, settled from the book.
+- **A book chapter online with no DOI** (a chapter of an online book on a
+  vendor's site): `MANUAL=incollection` from a PDF of the chapter's page
+  the owner saved, with `BOOKTITLE=`, `PUBLISHER=`, `YEAR=` and, if the
+  page gives them, `EDITORS=`, `CHAPTER=`, `PAGES=` (AGENTS.md); the URL
+  is checked as for a web page.
 - **A name split wrongly** in a way `SURNAME=` cannot fix (Crossref gives
   `10.1145/800076.802486` as `Jia-Wei, Hong`, key `jiawei1981complexity`):
   with a local PDF, `bib-refresh KEY=… PDF=… AUTHOR='Hong, Jia-Wei and
