@@ -1244,7 +1244,8 @@ class GitLabTest(unittest.TestCase):
             ("url", "{https://i10git.cs.fau.de/pycodegen/lbmpy}"),
             ("note", "{Commit %s, 2026-07-22}" % LBMPY_SHA),
         ])
-        self.assertTrue(any("no CITATION.cff; using GitLab (i10git.cs.fau.de) metadata" in m
+        self.assertTrue(any("no CITATION.cff; using Cargo.toml's authors, else GitLab (i10git.cs.fau.de) "
+                            "metadata" in m
                             for m in log))
         self.assertTrue(any("namespace's name, 'pycodegen' (GitLab group" in m for m in log))
         self.assertTrue(any("description (not written): Run fluid simulations" in m
