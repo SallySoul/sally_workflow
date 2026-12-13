@@ -51,7 +51,7 @@ now name `workflow/AGENTS.md`, "Pull requests".
 |---|---|
 | `sync/sync.py` | New |
 | `sync/ci.py` | New; its interface, job selection, logs, summary line and `--status` follow ernst `scripts/ci.sh`, without that script's jobs; the common `tex` job runs the commands of both projects' `tex` jobs |
-| `sync/__init__.py`, `sync/helpers.py`, `sync/test_sync.py`, `sync/test_ci.py` | New |
+| `sync/__init__.py`, `sync/helpers.py`, `sync/test_sync.py`, `sync/test_ci.py`, `sync/test_init.py` | New |
 
 ## bibtool component (`bibtool/`)
 
@@ -96,19 +96,37 @@ projects' seeded companions (`tex/STYLE-project.md`,
 | `tex/REFERENCES.md` | SALTAR `tex/REFERENCES.md`; ernst's wrapping of one sentence; the opening no longer names the project it came from; the software bullet names the configured GitLab hosts and gives SALTAR's moved-repository example as the `moved_repository` slot (a bare example in parentheses; empty by default) |
 | `tex/WORKFLOW.md` | SALTAR and ernst `tex/WORKFLOW.md`, merged: SALTAR's general figure-vocabulary rule (its examples the `figure_marks` slot), widen-the-annotation rule, related-work short form (the `audience` slot) and hand-over items; ernst's "with the literature it rests on", "literature review", the independent read's design-doc claim, the PR's local-CI summary, the related-work search bullets (run the search, group by technique, software's annotation, search log), "a source `bibtool` cannot add" for every topic, the related-work long form's contents, and the `tex` job and legacy-proposal sentences of "Every stage"; the `parts` slot; new: the pointer to `tex/WORKFLOW-project.md`, "One topic first" recording in `tex/STYLE-project.md`, and the known open items without their project links |
 
+## Seeded files (`seed/`)
+
+What `sync.py --init` writes once into a new project (step 6). Each was
+`example/`'s hand-written seeded file before step 6, with the project's
+name, `.bib` and bibliography style made placeholders.
+
+| File | Origin |
+|---|---|
+| `seed/AGENTS.md` | `example/AGENTS.md`; the pointer line's "(how to work here, pull requests, managed files)" and "what is <name>'s own" follow SALTAR's and ernst's root `AGENTS.md`; the stand-in code's lines removed; the layout's tex, bibtool and managed-file lines follow the components; new: the sentence on the project's own CI jobs |
+| `seed/CLAUDE.md`, `seed/design_docs/README.md`, `seed/design_docs/reports/README.md`, `seed/design_docs/{proposals,decisions,archive}/.gitkeep`, `seed/prompts/.gitkeep`, `seed/bib/corrections.json` | `example/`'s copies, unchanged |
+| `seed/README.md` | `example/README.md`, without the sentence on the example project; new: the paragraph on the project's own CI jobs |
+| `seed/gitignore` (as `.gitignore`) | `example/.gitignore`; the `/.claude/worktrees/` line from SALTAR's `.gitignore` |
+| `seed/design_docs/architecture.md` | New (replaces `example/`'s description of its stand-in code) |
+| `seed/bib/project.bib` (as the project's `bib`) | `example/tex/bib/example.bib`, shown only with the tex component (its template shards cite it) |
+| `seed/tex/STYLE-project.md`, `seed/tex/WORKFLOW-project.md`, `seed/tex/preamble/project-local.sty` | `example/`'s companions |
+| `seed/tex/shards/*/long.tex`, `seed/tex/docs/*/main.tex` | `example/`'s template shards and documents |
+
 ## Example project (`example/`)
 
 | File | Origin |
 |---|---|
-| `example/AGENTS.md`, `CLAUDE.md`, `README.md`, `.gitignore`, `workflow.json` | New (seeded files, written by hand) |
-| `example/tex/bib/example.bib` | Written by `bibtool add` from the saved fixture `doi-shewchuk1997.bib` (offline), not by hand |
-| `example/tex/bib/corrections.json` | New (an empty corrections table) |
-| `example/design_docs/README.md`, `design_docs/reports/README.md`, `design_docs/architecture.md` | New (seeded files); their table headings follow SALTAR's and ernst's indexes |
-| `example/design_docs/{proposals,decisions,archive}/.gitkeep`, `example/prompts/.gitkeep` | New |
+| `example/AGENTS.md`, `CLAUDE.md`, `README.md`, `.gitignore` | Seeded by `init` from `seed/` (written by hand before step 6) |
+| `example/workflow.json` | Written by `init`, then the two project jobs added by hand |
+| `example/tex/bib/example.bib` | Seeded by `init`; first written by `bibtool add` from the saved fixture `doi-shewchuk1997.bib` (offline), not by hand |
+| `example/tex/bib/corrections.json` | Seeded by `init` (an empty corrections table) |
+| `example/design_docs/README.md`, `design_docs/reports/README.md`, `design_docs/architecture.md` | Seeded by `init`; the indexes' table headings follow SALTAR's and ernst's indexes |
+| `example/design_docs/{proposals,decisions,archive}/.gitkeep`, `example/prompts/.gitkeep` | Seeded by `init` |
 | `example/src/__init__.py`, `src/greet.py`, `tests/__init__.py`, `tests/test_greet.py`, `scripts/greet.sh` | New (a stand-in for a project's code, so its CI jobs have something to run) |
-| `example/tex/shards/example/long.tex`, `tex/shards/example-crossref/long.tex` | New (seeded templates): the comments follow SALTAR's and ernst's templates; the text is new and cites only `example.bib` |
-| `example/tex/STYLE-project.md`, `tex/WORKFLOW-project.md`, `tex/preamble/example-local.sty` | New (seeded companions, written by hand): one term, one figure-vocabulary rule and the `\orient` operator the example shard uses |
-| `example/tex/docs/example-article/main.tex`, `tex/docs/example-acm/main.tex` | SALTAR `tex/docs/example-*/main.tex` (seeded templates), the project name replaced |
+| `example/tex/shards/example/long.tex`, `tex/shards/example-crossref/long.tex` | Seeded by `init` (templates); first written for step 5a: the comments follow SALTAR's and ernst's templates; the text is new and cites only `example.bib` |
+| `example/tex/STYLE-project.md`, `tex/WORKFLOW-project.md`, `tex/preamble/example-local.sty` | Seeded by `init` (companions); first written by hand for step 5a: one term, one figure-vocabulary rule and the `\orient` operator the example shard uses |
+| `example/tex/docs/example-article/main.tex`, `tex/docs/example-acm/main.tex` | Seeded by `init` (templates); first taken from SALTAR `tex/docs/example-*/main.tex`, the project name replaced |
 | `example/workflow.lock` | Sync output |
 | `example/workflow/*.md`, `design_docs/_*template.md`, `.claude/skills/*/SKILL.md`, `tools/workflow/sync.py`, `tools/workflow/ci.py`, `tools/bibtool/**`, `tex/bib/workflow-plainnat.bst`, and in `tex/` the guides, `CLAUDE.md`, `Makefile`, `latexmkrc`, `.chktexrc`, `overfull.awk`, `texlive-packages.txt`, `preamble/` and `selftest/` | Sync output, rendered from `process/`, `sync/`, `bibtool/` and `tex/` |
 
@@ -117,7 +135,8 @@ projects' seeded companions (`tex/STYLE-project.md`,
 Checked on 2026-12-12 over every file above (`git grep -i` for the
 projects' names, the owner's name, the lab, the grant, project
 vocabulary and report paths), and by the test
-`test_rendered_example_names_no_private_project` for `example/`:
+`test_rendered_example_names_no_private_project` for `example/` and
+`G4Test.test_the_files_take_the_projects_names` for a project `init` makes:
 
 - No project name appears in any example; the example project is
   `example`, owned by `example-owner`.

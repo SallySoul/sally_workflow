@@ -4,14 +4,13 @@ Guidance for AI coding agents (and humans) working in this repository.
 Keep this file short: it is loaded into every agent session.
 
 **Before any work, read `workflow/AGENTS.md`: the workflow rules shared
-with other projects.** This file holds what is this project's own.
+with other projects** (how to work here, pull requests, managed files).
+This file holds what is example's own.
 
 ## Project
 
-`example` is the example project of sally_workflow: a stand-in for a
-research code, with one module (`src/greet.py`) and its test. Replace this
-section with what the project is, who owns it and what it values. See
-`design_docs/architecture.md`.
+Replace this section with what `example` is, who owns it and what it
+values. See `design_docs/architecture.md`.
 
 ## Layout
 
@@ -23,21 +22,19 @@ section with what the project is, who owns it and what it values. See
   - `reports/`: findings and background. They report; they do not decide.
     Index: `design_docs/reports/README.md`.
 - `prompts/`: the owner's original requests; background context only.
-- `src/`, `tests/`: the code and its tests.
-- `scripts/`: helper scripts.
 - `tex/`: LaTeX publications; start at `tex/AGENTS.md`. The shards and
-  documents (`tex/shards/`, `tex/docs/`; today only the templates) are this
-  project's; so are `tex/bib/example.bib`, the one bibliography (entries
+  documents (`tex/shards/`, `tex/docs/`; at first only the templates) are
+  this project's; so are `tex/bib/example.bib`, the one bibliography (entries
   are fetched with `make -C tex bib-add`, never written by hand),
   `tex/bib/corrections.json`, its corrections table, and the companions
   `tex/STYLE-project.md`, `tex/WORKFLOW-project.md` and
   `tex/preamble/example-local.sty`.
-- `workflow/`, `.claude/skills/`, `design_docs/_*template.md`,
+- Managed by sally_workflow, never edited here (`workflow.lock` lists
+  them): `workflow/`, `.claude/skills/`, `design_docs/_*template.md`,
   `tools/workflow/`, `tools/bibtool/`, and in `tex/` the guides, the build
-  files, `preamble/example.sty` and `preamble/shard-driver.tex`,
-  `selftest/`, and `bib/workflow-plainnat.bst`:
-  managed by sally_workflow (`workflow.lock` lists them); `workflow.json`
-  holds this project's settings and CI jobs.
+  files, `preamble/example.sty`, `preamble/shard-driver.tex`, `selftest/`
+  and `bib/workflow-plainnat.bst`.
+- `workflow.json`: this project's settings and CI jobs.
 
 ## Conventions
 
@@ -52,4 +49,5 @@ python3 tools/workflow/ci.py --all    # every job
 ```
 
 **It passes before a PR is opened, and the PR ends with its summary
-line.**
+line.** The project's own jobs go in `workflow.json` under
+`"ci": {"jobs": [...]}` (`python3 tools/workflow/ci.py --help`).

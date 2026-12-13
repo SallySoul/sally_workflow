@@ -16,7 +16,8 @@ CI = os.path.join(REPO, "sync", "ci.py")
 def run(args, cwd=None, env=None):
     """Run a command; return (exit status, stdout + stderr)."""
     r = subprocess.run(
-        args, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True
+        args, cwd=cwd, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT, text=True
     )
     return r.returncode, r.stdout
 
@@ -32,6 +33,34 @@ def copy_example(test):
     dest = os.path.join(tmp, "example")
     shutil.copytree(EXAMPLE, dest, ignore=shutil.ignore_patterns("build", "__pycache__"))
     return dest
+
+
+def committed_source():
+    """A temporary git repository holding this checkout's files, uncommitted
+    edits included, in one commit: a source whose lock names a clean commit.
+    The caller removes it."""
+    tmp = tempfile.mkdtemp(prefix="sally-source-")
+    listed = subprocess.run(["git", "ls-files", "-co", "--exclude-standard", "-z"], cwd=REPO,
+                            check=True, stdout=subprocess.PIPE).stdout.decode("utf-8")
+    for rel in filter(None, listed.split("\0")):
+        src = os.path.join(REPO, rel)
+        if not os.path.isfile(src):
+            continue
+        dest = os.path.join(tmp, rel)
+        os.makedirs(os.path.dirname(dest), exist_ok=True)
+        shutil.copy2(src, dest)
+    for args in (["init", "--quiet", "-b", "main"], ["add", "-A"],
+                 ["-c", "user.name=test", "-c", "user.email=test@example.org",
+                  "commit", "--quiet", "-m", "source"]):
+        subprocess.run(["git"] + args, cwd=tmp, check=True)
+    return tmp
+
+
+def init(root, source, *args):
+    """sync.py --init in `root`, a new git repository."""
+    os.makedirs(root, exist_ok=True)
+    subprocess.run(["git", "init", "--quiet", "-b", "main"], cwd=root, check=True)
+    return run([sys.executable, SYNC, "--init", "--from", source, "--root", root] + list(args))
 
 
 def stub_make_env(test):

@@ -8,7 +8,8 @@ bibliography entries into a project's one `.bib`, and the `tex/` build:
 LaTeX shards checked in isolation, their guides and their CI job.
 
 A project holds ordinary committed copies of the files, so every session
-and worktree sees them and nothing is installed. Two kinds of file:
+and worktree sees them and nothing is installed. `init` makes a new
+project in one command. Two kinds of file:
 
 - **Managed**: written by `tools/workflow/sync.py`, the same in every
   project apart from placeholders, never edited in a project.
@@ -16,7 +17,8 @@ and worktree sees them and nothing is installed. Two kinds of file:
   `design_docs/README.md`, `tex/STYLE-project.md`,
   `tex/WORKFLOW-project.md`, `tex/preamble/<name>-local.sty`,
   `tex/texlive-packages-project.txt`, the shards and documents, ...), which point to the managed ones or are read by them.
-  Sync never writes inside them.
+  `init` writes their first version from `seed/`; sync never writes
+  inside them.
 
 ## Layout
 
@@ -30,7 +32,10 @@ bibtool/        bibtool.py, its tests and fixtures (vendored as tools/bibtool/),
 tex/            the tex build (Makefile, latexmkrc, overfull.awk, .chktexrc,
                 texlive-packages.txt, preamble/, selftest/) and its guides
                 (AGENTS, STYLE, REFERENCES, WORKFLOW)
-example/        a project after its first sync, used by the tests
+seed/           the seeded files init writes (manifest.json's "seed" lists)
+example/        init's output for the name `example`, plus a stand-in for
+                code (src/, tests/, scripts/) and its two CI jobs; the tests
+                build it
 docs/ORIGINS.md where every file came from
 ```
 
@@ -50,6 +55,31 @@ are placeholders and an unknown one is an error, so LaTeX's own braces
 (`{{A}}`, `{{\x}}`) pass through and none is ever filled silently; the
 tests check that each rendered LaTeX, Make, awk and Perl file is its
 source with only these values put in.
+
+## A new project
+
+In an empty git repository:
+
+```sh
+git clone https://github.com/SallySoul/sally_workflow
+mkdir demo && cd demo && git init
+python3 ../sally_workflow/sync/sync.py --init --from ../sally_workflow --name demo --owner <owner>
+python3 tools/workflow/ci.py --all
+```
+
+`--init` asks for the settings it is not given (in a terminal), checks
+them as sync does, writes `workflow.json` and the seeded files, syncs and
+prints the checks to run; it commits nothing. Its defaults: every
+component (`--components process,bibtool,tex`), `--bib
+tex/bib/<name>.bib`, the `check_command` `python3 tools/workflow/ci.py`,
+and with bibtool a user agent, an empty corrections table beside the
+`.bib` and, with tex, `bst`. `--example SLOT=TEXT` sets an example slot.
+With the tex component it seeds the companions, the template shards and
+documents of `tex/`, and a `.bib` holding the one entry they cite. The
+project starts with no CI jobs of its own (`"ci": {"jobs": []}`), so
+`ci.py` runs the common jobs; the project adds its own as below. The
+project is `example/` with other names (`sync/test_init.py` checks both,
+and that `ci.py --all` passes in a new project).
 
 ## In a project
 
@@ -122,14 +152,18 @@ arxiv-smoke`, when `tex/`, `tools/bibtool/` or the `.bib` change), and
 cd example && python3 tools/workflow/ci.py tex    # TeX Live 2025
 ```
 
-The tests' `--all` run of `example/` builds its tex documents when TeX
-Live 2025 is on `PATH`, and is skipped otherwise. After changing a file
-under `process/`, `sync/`, `bibtool/` or `tex/`, commit it, then re-render
-the example from that clean commit and commit the result:
+The tests' `--all` runs of `example/` and of a project made by `init`
+build their tex documents when TeX Live 2025 is on `PATH`, and are skipped
+otherwise, saying so. After changing a file under `process/`, `sync/`,
+`bibtool/` or `tex/`, commit it, then re-render the example from that
+clean commit and commit the result:
 
 ```sh
 python3 sync/sync.py --root example --from .
 ```
+
+Sync never writes a seeded file, so a change under `seed/` is made to
+`example/`'s copy too, by hand; `sync/test_init.py` compares them.
 
 ## Licence
 
