@@ -12,7 +12,7 @@
     "tex/AGENTS.md": "sha256:87135814c0e6b1c195e673e92e43d2c7283b9c49e922e72e9de244527333a15b",
     "tex/CLAUDE.md": "sha256:e3989d2772dbcd2329b5f38bf98e49710271c0d096d5798d79bca70b9b940616",
     "tex/Makefile": "sha256:f97019446e7ee0aff62f3471d413dc6c939cc9370414e1b30e07ef945628b9b1",
-    "tex/REFERENCES.md": "sha256:13547207cff725ac55f060406bd70b5f63ab924dbd5112aa9e131ed195453c1c",
+    "tex/REFERENCES.md": "sha256:5e18e54879fc374bb0d0a98c0d5a42c3b838ca99118ab9f2eba1583e0c3c2d09",
     "tex/STYLE.md": "sha256:bf6d7156b190275d0df6ce703d52b4f612e1bba5f4f1ceba3ded9efbeda88535",
     "tex/WORKFLOW.md": "sha256:60b6ae8af75fbb8b83d9d0f7eefb90b2374ee674faa120c934a6f6218a1c068b",
     "tex/bib/workflow-plainnat.bst": "sha256:d63f709d6438a3c2409c57f21a78c36d0a25d9b1376c9358ed831186637916f4",
@@ -101,5 +101,5 @@
     "workflow/README.md": "sha256:592bed97ddbd4cb7ef01cf8883b29dad978e57e14250feb3dc2e51b05c36bbec",
     "workflow/design_docs.md": "sha256:52ae5f6eaf1bc4b1607a77a58f26e2d3383297f620e0cf7b9aca3cddd7d0ab8b"
   },
-  "rev": "e4d28186f96689895adbaf292f17da6069067341"
+  "rev": "26eeeb8b83c0fb1ba307decf0f832ae894409abe"
 }

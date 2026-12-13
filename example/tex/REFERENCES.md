@@ -108,13 +108,6 @@ conversions anyway.
   Cite the canonical repository, not a GitHub mirror of a GitLab project.
   Code once kept in Subversion may have moved: look for the forge that now
   carries its history.
-  **Pin the release the build uses:** read the crate's version in
-  `Cargo.lock`, find its tag in the repository's tag list (`v31.0.1`;
-  workspaces often tag `<crate>-v<version>`) and pass `TAG=`; the entry's
-  note is `Version <tag>, commit <sha>, <date>` and its year the tagged
-  commit's. Without `TAG=` the default branch's head is pinned (code that
-  is not a dependency of the build). A dependency bump that changes a
-  cited crate's version needs a new `bib-add` with the new tag.
   Without a `CITATION.cff` the authors come from the crate's `Cargo.toml`
   at the pin (`CARGO_TOML=<crate>/Cargo.toml` for a crate in a workspace;
   `authors.workspace = true` is followed to the root's
@@ -123,6 +116,13 @@ conversions anyway.
   authors look doubtful (one maintainer of a large project, an
   organisation for a personal crate), ask the owner for the authors
   (`AUTHOR=`).
+  **Pin the release the build uses:** read the crate's version in
+  `Cargo.lock`, find its tag in the repository's tag list (`v31.0.1`;
+  workspaces often tag `<crate>-v<version>`) and pass `TAG=`; the entry's
+  note is `Version <tag>, commit <sha>, <date>` and its year the tagged
+  commit's. Without `TAG=` the default branch's head is pinned (code that
+  is not a dependency of the build). A dependency bump that changes a
+  cited crate's version needs a new `bib-add` with the new tag.
   Another host is refused with what to do instead (a web page or talk is a
   `MANUAL=` entry); for code on another forge, list the work in the
   hand-over and propose adding the host (AGENTS.md, "Bibliography").
