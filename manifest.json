@@ -75,6 +75,9 @@
         { "src": "bibtool/fixtures/gitlab-project-pycodegen-pystencils.json", "dest": "tools/bibtool/fixtures/gitlab-project-pycodegen-pystencils.json", "render": false },
         { "src": "bibtool/fixtures/handle-2152-3170.json", "dest": "tools/bibtool/fixtures/handle-2152-3170.json", "render": false },
         { "src": "bibtool/fixtures/pmlr-v306-afshani26a.html", "dest": "tools/bibtool/fixtures/pmlr-v306-afshani26a.html", "render": false },
+        { "src": "bibtool/fixtures/wayback-available-iquilezles-fbm.json", "dest": "tools/bibtool/fixtures/wayback-available-iquilezles-fbm.json", "render": false },
+        { "src": "bibtool/fixtures/wayback-available-none.json", "dest": "tools/bibtool/fixtures/wayback-available-none.json", "render": false },
+        { "src": "bibtool/fixtures/wayback-available-shadertoy-4ttSWf.json", "dest": "tools/bibtool/fixtures/wayback-available-shadertoy-4ttSWf.json", "render": false },
         { "src": "bibtool/workflow-plainnat.bst", "dest": "tex/bib/workflow-plainnat.bst", "render": false, "if": "bibtool.bst" }
       ],
       "seed": [
@@ -99,6 +102,7 @@
         { "src": "tex/selftest/README.md", "dest": "tex/selftest/README.md" },
         { "src": "tex/selftest/bib/bad-key.bib", "dest": "tex/selftest/bib/bad-key.bib", "render": false },
         { "src": "tex/selftest/bib/duplicate-url.bib", "dest": "tex/selftest/bib/duplicate-url.bib", "render": false },
+        { "src": "tex/selftest/bib/manual-webpage-bad.bib", "dest": "tex/selftest/bib/manual-webpage-bad.bib", "render": false },
         { "src": "tex/selftest/bib/no-source.bib", "dest": "tex/selftest/bib/no-source.bib", "render": false },
         { "src": "tex/selftest/bib/unsorted.bib", "dest": "tex/selftest/bib/unsorted.bib", "render": false },
         { "src": "tex/selftest/docs/duplicate-label/main.tex", "dest": "tex/selftest/docs/duplicate-label/main.tex" },

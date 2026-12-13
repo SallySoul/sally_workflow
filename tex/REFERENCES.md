@@ -17,6 +17,21 @@ the work out and list it in the hand-over (§6). Do not cite a substitute in its
 unless its own abstract supports the reason (for example, a later paper
 whose abstract describes the earlier algorithm).
 
+What stands in for the abstract of a work that has none:
+
+- a web page: its own text in the saved PDF, at least its opening up to
+  its first section;
+- a Shadertoy shader: its description and code comments in the owner's
+  copy (saved PDF or notes), with the copy named in the hand-over;
+- a talk: its slides, at least the title slide and any outline or summary
+  slide.
+
+The "what it is" sentence says no more than that text.
+
+A video is never a bibliography entry: talks and slides are cited, videos
+are not. The project's `STYLE-project.md` says how, if at all, a video is
+noted.
+
 ## 2. Workflow
 
 1. **Scope.** Take the breadth and headings from the topic's proposal. Stay
@@ -29,7 +44,9 @@ whose abstract describes the earlier algorithm).
    fit. A suggested citation can turn out to be about something else.
 5. **Add** with `make -C tex bib-add DOI=…` (or `ARXIV=…`; `URL=…` for code
    on GitHub or an allowed GitLab host, or a PMLR paper page; `MANUAL=…`
-   with the owner's PDF for a work no source serves, §4).
+   with the owner's PDF for a work no source serves:
+   `MANUAL=inproceedings|phdthesis|mastersthesis|webpage|talk`, and
+   `NOTES=` for a Shadertoy page backed by the owner's `NOTES.md`, §4).
    Prefer the DOI of the version of record. Review every conversion
    `bib-add` prints (§4). If a fetch fails, record it and move on.
 6. **Write the entry** (§5), then run the cutting pass.
@@ -54,6 +71,12 @@ repository.
 | PMLR | `proceedings.mlr.press/v<N>/<id>.html` pages, fetched directly | Abstract and PMLR's BibTeX on the page; `bib-add URL=` takes the BibTeX. PMLR registers no DOIs. |
 | Handle System | `https://hdl.handle.net/api/handles/<prefix>/<suffix>` | Confirms a handle exists and names the repository page it points to. UT Austin's DSpace (Texas ScholarWorks) answers scripts with 403 even through its REST API and OAI-PMH; read its item page in a browser. |
 | Authors' pages | the authors' own publication lists and copies (e.g. `www3.cs.stonybrook.edu/~rezaul/pubs.html`) | An authors' copy may not print its venue, year or pages; their publication list often does. Usable for `MANUAL=` fields the PDF lacks, named in the hand-over. |
+| iquilezles.org | the owner's own browser, for the articles | The HTML pages answer scripts 404: the owner reads them in their own browser and saves a PDF (`MANUAL=webpage`, AGENTS.md); do not send the browser pane there. Its PDFs (talk slides) are served to scripts. A page's year is on the page ("fBM - 2019"); its author is in `<meta name="author">` and on the site's about page. |
+| Shadertoy | none by script, API or the browser pane | 403 (a bot check) everywhere. The owner reads it in their own browser: their saved PDF or `NOTES.md` is the source (`MANUAL=webpage`, AGENTS.md). |
+| YouTube | oEmbed (`https://www.youtube.com/oembed?url=<video url>&format=json`) and the page's JSON | Readable by script: title and channel of a video, for a note (a video is never an entry, §1). |
+| Bilibili | the owner's browser | Answers scripts 412. A title in Chinese cannot be set by pdfLaTeX; give it translated in brackets. |
+| crates.io | `https://crates.io/api/v1/crates/<name>` | Names a crate's repository and versions: cite the repository (`URL=`), not crates.io. |
+| Internet Archive | `https://archive.org/wayback/available?url=<url>` | A URL check only: `bib-add` asks it whether it holds a snapshot with status 200 when a site refuses scripts (AGENTS.md). Never cited in place of the page. |
 | ScienceDirect, ACM DL, SIAM | none found | Refuse automated access (403 or a Cloudflare bot check). **Do not try to get past a bot check.** Look for an arXiv or ADS copy; otherwise leave the work out and list it. |
 
 ## 4. Fetched-metadata quirks
@@ -86,8 +109,9 @@ conversions anyway.
   {{ex.moved_repository}}){{/ex.moved_repository}}.
   Without a `CITATION.cff` the author is the forge owner's name
   (`{pycodegen}`): ask the owner for the authors (`AUTHOR=`).
-  Another host is refused; list the work in the hand-over and propose adding the
-  host (AGENTS.md, "Bibliography").
+  Another host is refused with what to do instead (a web page or talk is a
+  `MANUAL=` entry); for code on another forge, list the work in the
+  hand-over and propose adding the host (AGENTS.md, "Bibliography").
 - **A name split wrongly** in a way `SURNAME=` cannot fix (Crossref gives
   `10.1145/800076.802486` as `Jia-Wei, Hong`, key `jiawei1981complexity`):
   with a local PDF, `bib-refresh KEY=… PDF=… AUTHOR='Hong, Jia-Wei and
@@ -103,7 +127,18 @@ conversions anyway.
   (AGENTS.md). Read each value from the PDF, or from a page named in the
   hand-over when the PDF does not print it (venue, year and pages of an authors'
   copy). `URL=` is a handle, landing page or the authors' copy, and must
-  answer. Without the PDF, list the work as pending in the hand-over.
+  answer, or be confirmed as for a web page (below). Without the PDF, list the work as pending in the hand-over.
+- **Web pages, Shadertoy shaders and talks**: `MANUAL=webpage` (a
+  Shadertoy shader included, `URL=https://www.shadertoy.com/view/<id>`)
+  or `MANUAL=talk`, from a PDF the owner saved (or, for a Shadertoy page,
+  the owner's `NOTES.md`), with `ACCESSED=` the day it was saved or read
+  and, for a talk, `EVENT=` (AGENTS.md); a talk with a DOI goes through
+  `DOI=`. For every `MANUAL=` kind, if the site refuses scripts, `bib-add`
+  asks the Internet Archive and prints its snapshot; if neither confirms
+  the URL, the owner opens it in their own browser and saves a PDF, then
+  `OWNER_CHECKED=1`, named in the hand-over. A web page with no year
+  takes the access year: name each such entry in the hand-over, since the
+  owner decides whether it is fit to cite.
 - To pick up a later fix in an existing entry, run `bib-refresh KEY=…`.
   `REKEY=1` only while no document cites the key; update every
   `\cite` of the old key in the same change.
@@ -141,5 +176,8 @@ In the session's final message, and briefly in the proposal's Step notes
 - works considered but left out, and why (no access, does not fit, cut for
   length);
 - fetches that failed;
+- each manual entry's sources: where each field was read, the about page
+  read for an author, entries whose year is the access year, URLs added
+  with `OWNER_CHECKED=1`, and a shader's licence as its page states it;
 - anything not verified: abstracts read only as a paraphrase, metadata kept
   as fetched, "why" sentences the owner should check against the design.
