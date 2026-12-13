@@ -1,7 +1,7 @@
 # Managed by sally_workflow (https://github.com/SallySoul/sally_workflow):
 # do not edit it here; change it there and run tools/workflow/sync.py.
 """Unit tests for bibtool. No network: fetches go through a stub, and
-nothing here opens a socket.
+nothing here opens a socket (setUpModule makes urlopen fail the test).
 
 Run from a project's root:  /usr/bin/python3 -m unittest discover tools/bibtool
 (in sally_workflow:         /usr/bin/python3 -m unittest discover)
@@ -36,7 +36,10 @@ doi-jiawei1981complexity.bib and csl-jiawei1981complexity.json (Hong and
 Kung's STOC 1981 paper, whose Crossref record swaps Hong Jia-Wei's names),
 pmlr-v306-afshani26a.html (a PMLR paper page, with its BibTeX block) and
 handle-2152-3170.json (the Handle System's REST API answer for a UT Austin
-thesis handle). Entries and CFF text written inline below are made up
+thesis handle). Saved as fetched on 2026-12-13: wayback-available-*.json,
+the Internet Archive's availability API answers for an iquilezles.org
+article and a Shadertoy page (a snapshot with status 200 each) and for a
+made-up page (none). Entries and CFF text written inline below are made up
 (authors "Testauthor" and the like) and exist only to exercise the code.
 """
 
@@ -50,6 +53,7 @@ import sys
 import tempfile
 import unittest
 import urllib.error
+import urllib.parse
 import urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -79,11 +83,20 @@ def bib_of(*entries):
     return bibtool.parse("\n\n".join(e.text() for e in entries) + "\n")
 
 
+_URLOPEN = urllib.request.urlopen
+
+
+def _no_network(*args, **kwargs):
+    raise AssertionError("a test tried to open a connection: serve it from a stub")
+
+
 def setUpModule():
     bibtool.configure({})
+    urllib.request.urlopen = _no_network  # no test reaches the network
 
 
 def tearDownModule():
+    urllib.request.urlopen = _URLOPEN
     bibtool.configure()
 
 
@@ -545,7 +558,7 @@ class RefreshTest(unittest.TestCase):
         e = bibtool.Entry("misc", "testauthor2020thing", [
             ("author", "{Testauthor, Ann}"), ("title", "{thing}"), ("year", "{2020}"),
             ("howpublished", "{\\url{%s}}" % url), ("url", "{%s}" % url),
-            ("note", "{Commit 0123abc, 2020-01-01}")])
+            ("note", "{Commit %s, 2020-01-01}" % ("0123abcd" * 5))])
         bib = bib_of(e)
         self.assertEqual(self.refresh(bib, e.key), e.key)
         self.assertEqual(bibtool.parse(bib.text()).entries[0].fields,
@@ -1556,11 +1569,11 @@ class ManualTest(unittest.TestCase):
         self.assertIn("testauthor2020method: a manual entry", problems[0])
         self.assertIn("needs a school field", problems[1])
         self.assertIn("field note is not one of", problems[2])
-        # A software entry with pdfsource is not a manual entry type either.
+        # A software entry with pdfsource is not a manual entry kind either.
         sw = bibtool.software_entry("{Org}", "tool", "2020", "https://github.com/o/tool", "a" * 40,
                                     "2020-01-01")
         sw.key, sw.fields = "org2020tool", sw.fields + [("pdfsource", "{t.pdf}")]
-        self.assertTrue(any("must be @" in p for p in bibtool.check_bib(bib_of(sw))))
+        self.assertTrue(any("howpublished must be" in p for p in bibtool.check_bib(bib_of(sw))))
 
     def test_refresh_refused(self):
         bib, key = self.add(self.make())
@@ -1586,6 +1599,343 @@ class ManualTest(unittest.TestCase):
                     rc = bibtool.main(["add"] + argv + ["--bib", os.path.join(d, "x.bib")])
                 self.assertEqual(rc, 1, argv)
                 self.assertIn(msg, err.getvalue(), argv)
+
+
+class WebSourceTest(unittest.TestCase):
+    """--manual webpage and talk (Shadertoy pages as web pages), and the
+    url check with the Internet Archive fallback. Names, titles and dates
+    are made-up test inputs; the archive's answers are real
+    (wayback-available-*.json), and every site answer is a stub."""
+
+    PAGE = "https://iquilezles.org/articles/fbm/"
+    SHADER = "https://www.shadertoy.com/view/4ttSWf"
+    SLIDES = "https://example.org/talks/testing.pdf"
+
+    def setUp(self):
+        self.fetcher = StubFetcher({
+            self.wayback(self.PAGE): fixture("wayback-available-iquilezles-fbm.json"),
+            self.wayback(self.SHADER): fixture("wayback-available-shadertoy-4ttSWf.json"),
+            self.wayback("https://example.org/gone/"): fixture("wayback-available-none.json"),
+        })
+        self.site = {}  # url -> "404", "net" (a network error) or absent (2xx)
+        self.probed = []
+        self.log = []
+        self.root = tempfile.mkdtemp(prefix="bibtool-test-")
+        self.addCleanup(lambda: __import__("shutil").rmtree(self.root, True))
+        os.makedirs(os.path.join(self.root, "notes", "shader"))
+        with open(os.path.join(self.root, "notes", "shader", "NOTES.md"), "w") as f:
+            f.write("# Notes\n")
+        bibtool.configure({}, root=self.root)
+        self.addCleanup(bibtool.configure, {})
+
+    @staticmethod
+    def wayback(url):
+        return bibtool.WAYBACK_API + urllib.parse.quote(url, safe="")
+
+    def prober(self, url):
+        self.probed.append(url)
+        answer = self.site.get(url)
+        if answer == "404":
+            raise bibtool.HttpStatus("fetching %s failed: HTTP 404 Not Found" % url)
+        if answer == "403":
+            raise bibtool.HttpStatus("fetching %s failed: HTTP 403 Forbidden" % url)
+        if answer == "net":
+            raise bibtool.BibError("fetching %s failed: <urlopen error no network>" % url)
+
+    def make(self, kind="webpage", **kw):
+        args = dict(pdf="page.pdf", author="Testauthor, Ann", title="{fBM}", year="2019",
+                    url=self.PAGE, accessed="2026-12-13")
+        if kind == "talk":
+            args.update(title="Rendering Things on the {GPU}", year="2008", month="aug",
+                        event="Testing Party 08", url=self.SLIDES)
+        args.update(kw)
+        return bibtool.manual_entry(kind, fetcher=self.fetcher, prober=self.prober,
+                                    log=self.log.append, **args)
+
+    def add(self, e, bib=None, pdf="page.pdf"):
+        bib = bib if bib is not None else bibtool.BibFile("", [], [])
+        key = bibtool.add_entry(bib, e, log=self.log.append, pdf=pdf)
+        return bibtool.parse(bib.text()), key
+
+    def test_webpage(self):
+        bib, key = self.add(self.make())
+        self.assertEqual(key, "testauthor2019fbm")
+        e = bib.entries[0]
+        self.assertEqual(e.entry_type, "misc")
+        self.assertEqual([(n, e.value(n)) for n, _ in e.fields], [
+            ("author", "Testauthor, Ann"), ("title", "{fBM}"), ("pdfsource", "page.pdf"),
+            ("howpublished", "Web page"), ("year", "2019"), ("url", self.PAGE),
+            ("note", "Accessed 2026-12-13")])
+        self.assertEqual(bibtool.check_bib(bib), [])
+        self.assertEqual(self.probed, [self.PAGE])
+        self.assertEqual(self.fetcher.urls, [])  # the site answered: the archive is not asked
+        text = "\n".join(self.log)
+        self.assertIn("manual @misc entry (--manual webpage)", text)
+        self.assertIn("howpublished = {Web page}", text)
+        self.assertIn("url: %s answers" % self.PAGE, text)
+
+    def test_webpage_without_year_takes_access_year(self):
+        bib, key = self.add(self.make(year=None, accessed="2025-03-04"))
+        self.assertEqual((key, bib.entries[0].value("year")), ("testauthor2025fbm", "2025"))
+        self.assertIn("the access year 2025 is written", "\n".join(self.log))
+        with self.assertRaises(bibtool.BibError) as cm:  # a talk needs its year
+            self.make("talk", year=None)
+        self.assertIn("needs --year", str(cm.exception))
+
+    def test_talk(self):
+        bib, key = self.add(self.make("talk", title="Rendering Things & Stuff"), pdf="talk.pdf")
+        self.assertEqual(key, "testauthor2008rendering")
+        e = bib.entries[0]
+        self.assertEqual([(n, v) for n, v in e.fields], [
+            ("author", "{Testauthor, Ann}"), ("title", "{Rendering Things \\& Stuff}"),
+            ("pdfsource", "{talk.pdf}"), ("howpublished", "{Slides of a talk at Testing Party 08}"),
+            ("year", "{2008}"), ("month", "aug"), ("url", "{%s}" % self.SLIDES),
+            ("note", "{Accessed 2026-12-13}")])
+        self.assertEqual(bibtool.check_bib(bib), [])
+        self.assertIn("    month = aug", self.log)
+        self.make("talk", month=None)  # month is optional
+
+    def test_shadertoy_from_notes(self):
+        self.site[self.SHADER] = "403"
+        bib, key = self.add(self.make(pdf=None, notes="notes/shader/NOTES.md",
+                                      author="{testuser}", title="Rainforest", year="2016",
+                                      url="http://shadertoy.com/view/4ttSWf/"), pdf=None)
+        self.assertEqual(key, "testuser2016rainforest")
+        e = bib.entries[0]
+        self.assertEqual([n for n, _ in e.fields],
+                         ["author", "title", "notessource", "howpublished", "year", "url", "note"])
+        self.assertEqual((e.value("notessource"), e.value("url")),
+                         ("notes/shader/NOTES.md", self.SHADER))
+        self.assertEqual(bibtool.check_bib(bib), [])
+        text = "\n".join(self.log)
+        self.assertIn("written in Shadertoy's one form, %s" % self.SHADER, text)
+        self.assertIn("snapshot of it with status 200, of 2025-08-30", text)
+        self.assertIn("read from the owner's notes notes/shader/NOTES.md", text)
+        # An absolute path inside the project is recorded from the root.
+        self.assertEqual(bibtool.check_notes(os.path.join(self.root, "notes/shader/NOTES.md")),
+                         "notes/shader/NOTES.md")
+
+    def test_refusals(self):
+        cases = [
+            ("webpage", {"accessed": None}, "needs --accessed"),
+            ("talk", {"accessed": None}, "needs --accessed"),
+            ("talk", {"event": None}, "needs --event"),
+            ("webpage", {"event": "Party"}, "--event is not a field"),
+            ("webpage", {"month": "aug"}, "--month is not a field"),
+            ("webpage", {"booktitle": "B"}, "--booktitle is not a field"),
+            ("talk", {"month": "August 22"}, "month macros"),
+            ("webpage", {"accessed": "13.12.2026"}, "Accessed YYYY-MM-DD"),
+            ("webpage", {"accessed": "2026-02-30"}, "is not a date"),
+            ("webpage", {"accessed": "2999-01-01"}, "after today"),
+            ("webpage", {"accessed": "2018-01-01"}, "before the year 2019"),
+            ("webpage", {"pdf": None}, "--notes: the owner's NOTES.md"),
+            ("webpage", {"notes": "notes/shader/NOTES.md"}, "--pdf or --notes, not both"),
+            ("webpage", {"pdf": None, "notes": "notes/shader/NOTES.md"}, "only for a Shadertoy"),
+            ("talk", {"pdf": None, "notes": "notes/shader/NOTES.md"}, "only for --manual webpage"),
+            ("webpage", {"url": "https://www.shadertoy.com/user/testuser"}, "/view/<id>"),
+            ("webpage", {"url": "https://shadertoy.com/view/4ttSWf?x=1"}, "/view/<id>"),
+            ("phdthesis", {"accessed": "2026-12-13", "school": "S"}, "--accessed is not a field"),
+        ]
+        for kind, kw, msg in cases:
+            with self.assertRaises(bibtool.BibError, msg=(kind, kw)) as cm:
+                self.make(kind, **kw)
+            self.assertIn(msg, str(cm.exception), (kind, kw))
+        for path, msg in (("notes/shader/notes.md", "called NOTES.md"),
+                          ("notes/../notes/shader/NOTES.md", "path from the project root"),
+                          ("notes/other/NOTES.md", "names no file"),
+                          ("/etc/NOTES.md", "inside the project")):
+            with self.assertRaises(bibtool.BibError, msg=path) as cm:
+                bibtool.check_notes(path)
+            self.assertIn(msg, str(cm.exception), path)
+
+    def test_url_archive_fallback(self):
+        self.site[self.PAGE] = "404"
+        self.assertEqual(self.make().value("url"), self.PAGE)
+        self.assertEqual(self.fetcher.urls, [(self.wayback(self.PAGE), None)])
+        text = "\n".join(self.log)
+        self.assertIn("the site answered: fetching %s failed: HTTP 404" % self.PAGE, text)
+        self.assertIn("snapshot of it with status 200, of 2026-12-07: http://web.archive.org/web/"
+                      "20261207114608/https://iquilezles.org/articles/fbm/", text)
+        self.assertNotIn("OWNER_CHECKED", text)
+
+    def test_url_refused_then_owner_checked(self):
+        gone = "https://example.org/gone/"
+        self.site[gone] = "404"
+        with self.assertRaises(bibtool.BibError) as cm:
+            self.make(url=gone)
+        msg = str(cm.exception)
+        self.assertIn("the site: fetching %s failed: HTTP 404 Not Found" % gone, msg)
+        self.assertIn("the Internet Archive: no snapshot with status 200 (%s)"
+                      % self.wayback(gone), msg)
+        self.assertIn("save a PDF of the page", msg)
+        self.assertIn("OWNER_CHECKED=1", msg)
+        e = self.make(url=gone, owner_checked=True)
+        self.assertEqual(e.value("url"), gone)
+        text = "\n".join(self.log)
+        self.assertIn("OWNER_CHECKED=1 (--owner-checked): accepted", text)
+        self.assertIn("name this entry in the PR", text)
+        # A snapshot that is not a 200 does not confirm the url; nor does an
+        # archive that does not answer.
+        other = "https://example.org/moved/"
+        self.site[other] = "404"
+        self.fetcher.responses[self.wayback(other)] = json.dumps(
+            {"url": other, "archived_snapshots": {"closest": {
+                "status": "302", "available": True, "timestamp": "20200101000000",
+                "url": "http://web.archive.org/web/20200101000000/" + other}}})
+        for url in (other, "https://example.org/unarchived/"):
+            self.site[url] = "404"
+            with self.assertRaises(bibtool.BibError, msg=url) as cm:
+                self.make(url=url)
+            self.assertIn("cannot confirm the url", str(cm.exception))
+
+    def test_network_error_not_sent_to_archive(self):
+        self.site[self.PAGE] = "net"
+        with self.assertRaises(bibtool.BibError) as cm:
+            self.make()
+        self.assertIn("not asked (a network error", str(cm.exception))
+        self.assertEqual(self.fetcher.urls, [])
+
+    def test_probe_tells_status_from_network_error(self):
+        def urlopen(req, timeout=None):
+            if "status" in req.full_url:
+                raise urllib.error.HTTPError(req.full_url, 404, "Not Found", {}, None)
+            raise urllib.error.URLError("no network in tests")
+        urllib.request.urlopen = urlopen
+        try:
+            with self.assertRaises(bibtool.HttpStatus):
+                bibtool.probe("https://example.org/status")
+            with self.assertRaises(bibtool.BibError) as cm:
+                bibtool.probe("https://example.org/net")
+            self.assertNotIsInstance(cm.exception, bibtool.HttpStatus)
+        finally:
+            urllib.request.urlopen = _no_network
+
+    def test_check_rules(self):
+        good = self.make()
+        good.key, good.fields = "testauthor2019fbm", good.fields + [("pdfsource", "{p.pdf}")]
+        self.assertEqual(bibtool.check_bib(bib_of(good)), [])
+
+        def variant(key, change=None, drop=(), add=()):
+            e = bibtool.Entry("misc", key, [(n, (change or {}).get(n, v)) for n, v in good.fields
+                                            if n not in drop] + list(add))
+            return bibtool.check_bib(bib_of(e))
+
+        cases = [
+            ({"note": "{Seen in 2026}"}, (), (), "note must be `Accessed YYYY-MM-DD`"),
+            ({"note": "{Accessed 2026-13-01}"}, (), (), "is not a date"),
+            ({"note": "{Accessed 2999-01-01}"}, (), (), "after today"),
+            ({"note": "{Accessed 2018-01-01}"}, (), (), "before the year 2019"),
+            ({}, ("note",), (), "needs a note field"),
+            ({"howpublished": "{Online}"}, (), (), "howpublished must be"),
+            ({"howpublished": "{Slides of a talk at }"}, (), (), "howpublished must be"),
+            ({}, (), (("month", "aug"),), "field month is not one of"),
+            ({}, (), (("notessource", "{notes/shader/NOTES.md}"),), "exactly one of"),
+            ({}, ("pdfsource",), (("notessource", "{notes/shader/NOTES.md}"),),
+             "only for a manual web page on www.shadertoy.com"),
+            ({"url": "{https://shadertoy.com/view/4ttSWf}"}, (), (),
+             "must be https://www.shadertoy.com/view/<id>"),
+        ]
+        for change, drop, add, msg in cases:
+            problems = variant("testauthor2019fbm", change, drop, add)
+            self.assertTrue(any(msg in p for p in problems), (change, drop, add, problems))
+        shader = bibtool.Entry("misc", "testuser2016rainforest", [
+            ("author", "{{testuser}}"), ("title", "{Rainforest}"),
+            ("notessource", "{notes/shader/NOTES.md}"), ("howpublished", "{Web page}"),
+            ("year", "{2016}"), ("url", "{%s}" % self.SHADER), ("note", "{Accessed 2026-12-13}")])
+        self.assertEqual(bibtool.check_bib(bib_of(shader)), [])
+        for notes, msg in (("notes/NOTES.md", "names no file"),
+                           ("notes/shader/README.md", "called NOTES.md")):
+            shader.fields[2] = ("notessource", "{%s}" % notes)
+            problems = bibtool.check_bib(bib_of(shader))
+            self.assertTrue(any(msg in p for p in problems), problems)
+        talk = self.make("talk")
+        talk.key, talk.fields = "testauthor2008rendering", talk.fields + [("pdfsource", "{t.pdf}")]
+        self.assertEqual(bibtool.check_bib(bib_of(talk)), [])
+        # A software entry pins a commit.
+        sw = bibtool.software_entry("{Org}", "tool", "2020", "https://github.com/o/tool", "a" * 40,
+                                    "2020-01-01")
+        sw.key = "org2020tool"
+        self.assertEqual(bibtool.check_bib(bib_of(sw)), [])
+        sw.fields[-1] = ("note", "{Commit main, 2020-01-01}")
+        self.assertIn("a software entry's note must be", bibtool.check_bib(bib_of(sw))[0])
+
+    def test_add_refuses_what_check_rejects(self):
+        # A stub entry that today's add accepted: a manual @misc web page
+        # whose note is not `Accessed ...`. add leaves the file unchanged.
+        other = entry(author="Otherauthor, Bob", title="Meshes", key="otherauthor2020meshes",
+                      url="https://example.org/meshes")
+        bib = bib_of(other)
+        before = bib.text()
+        stub = bibtool.Entry("misc", "new", [
+            ("author", "{Testauthor, Ann}"), ("title", "{fBM}"), ("howpublished", "{Web page}"),
+            ("year", "{2019}"), ("url", "{%s}" % self.PAGE), ("note", "{Seen in 2026}")])
+        with self.assertRaises(bibtool.BibError) as cm:
+            bibtool.add_entry(bib, stub, log=self.log.append, pdf="page.pdf")
+        self.assertIn("the new entry testauthor2019fbm would fail `check`", str(cm.exception))
+        self.assertIn("note must be `Accessed YYYY-MM-DD`", str(cm.exception))
+        self.assertEqual(bib.text(), before)
+        # refresh too: a re-fetched DOI record whose url breaks the Shadertoy
+        # rule leaves the entry as it was.
+        doi = "https://doi.org/10.1/x"
+        old = entry(key="testauthor2020method", doi="10.1/x")
+        bib = bib_of(old)
+        before = bib.text()
+        fetcher = StubFetcher({doi: "@article{x, author = {Testauthor, Ann}, title = {A Method "
+                                    "for Things}, year = {2020}, doi = {10.1/x}, url = "
+                                    "{https://shadertoy.com/view/abc}}",
+                               (doi, bibtool.CSL_JSON): "{}"})
+        with self.assertRaises(bibtool.BibError) as cm:
+            bibtool.refresh_entry(bib, old.key, fetcher)
+        self.assertIn("the refreshed entry testauthor2020method would fail `check`",
+                      str(cm.exception))
+        self.assertEqual(bib.text(), before)
+
+    def test_command_line(self):
+        pdf = os.path.join(self.root, "page.pdf")
+        with open(pdf, "w") as f:
+            f.write("x")
+        path = os.path.join(self.root, "x.bib")
+        for argv, msg in (
+                (["--doi", "10.1/x", "--accessed", "2026-12-13"], "--accessed is only for --manual"),
+                (["--doi", "10.1/x", "--notes", "notes/shader/NOTES.md"], "--notes is only for"),
+                (["--doi", "10.1/x", "--owner-checked"], "--owner-checked is only for --manual"),
+                (["--manual", "webpage", "--notes", "notes/x/NOTES.md", "--author", "A, B",
+                  "--title", "T", "--accessed", "2026-12-13", "--url", self.SHADER],
+                 "names no file"),
+                (["--manual", "talk", "--pdf", pdf, "--author", "A, B", "--title", "T",
+                  "--year", "2008", "--accessed", "2026-12-13", "--url", self.SLIDES],
+                 "needs --event")):
+            err = io.StringIO()
+            with contextlib.redirect_stderr(err):
+                rc = bibtool.main(["add"] + argv + ["--bib", path])
+            self.assertEqual(rc, 1, argv)
+            self.assertIn(msg, err.getvalue(), argv)
+        self.assertFalse(os.path.exists(path))
+
+
+class UnknownHostTest(unittest.TestCase):
+    """The refusal of URL= on a host bibtool does not fetch: one row of
+    UNKNOWN_HOST_ADVICE each, and an unlisted host."""
+
+    def refusal(self, url):
+        with self.assertRaises(bibtool.BibError) as cm:
+            bibtool.fetch_url(url, bibtool.BibFile("", [], []), fetcher=StubFetcher({}))
+        msg = str(cm.exception)
+        self.assertIn("URL= fetches software from GitHub and these GitLab instances", msg)
+        self.assertIn("proceedings.mlr.press", msg)
+        return msg
+
+    def test_rows(self):
+        for url, want in (
+                ("https://www.shadertoy.com/view/4ttSWf", "MANUAL=webpage with a PDF of the page"),
+                ("https://shadertoy.com/view/4ttSWf", "the owner's NOTES.md for the shader"),
+                ("https://www.youtube.com/watch?v=x", "videos are not cited"),
+                ("https://youtu.be/x", "videos are not cited"),
+                ("https://www.bilibili.com/video/x", "videos are not cited"),
+                ("https://crates.io/crates/x", "cite the crate's repository"),
+                ("https://example.org/page", "MANUAL=webpage or MANUAL=talk")):
+            self.assertIn(want, self.refusal(url), url)
+        self.assertIn("unknown host example.org", self.refusal("https://example.org/page"))
 
 
 class CommandLineTest(unittest.TestCase):
