@@ -204,7 +204,12 @@ conversions of source HTML to LaTeX (`&amp;` to `\&`, `<i>` to `\emph`,
 punctuation (`\textsc{VORO++}: A`), month names such as Crossref's `June`
 to BibTeX's `jun`, the primes U+2032 and U+2033 (ACM's `ICS′15`) to `'`
 and `''`, which pdfLaTeX can set, `@inbook` with a `booktitle` to
-`@incollection` (the styles print no venue for `@inbook`), a series
+`@incollection` (the styles print no venue for `@inbook`), a
+Eurographics paper's DataCite record (`@misc` with the conference as
+`journal`, publisher The Eurographics Association, which neither style
+prints) to `@inproceedings` with that `booktitle` and, when it has none,
+`pages` from its handle's suffix (`…stag.20141233.001-008` to `1--8`;
+owner, 2026-12-13), a series
 repeated at the end of its booktitle (`… - SODA ’06`) dropped, initials
 cut off by a comma (`Vitter, Jeffrey,S.`) rejoined, venue names in one
 form (owner, 2026-12-09: every `booktitle`, mixed case too, in title case,
@@ -232,7 +237,16 @@ Chowdhury") goes in the project's corrections table, the JSON file that
 `bibtool.corrections` in `workflow.json` names (the project's own, such as
 `tex/bib/corrections.json`; sync never writes it), with the source that
 shows the right value; adding a row, or the table, needs the owner's
-agreement. To pick up later
+agreement. **Books and chapters with a DOI** (owner, 2026-12-13) go
+through `DOI=`, and what their record lacks or splits wrongly goes in
+that table, each row naming the publisher's page or the book's front
+matter as its source: a row with `"fetched": null` adds a missing
+`edition` (Crossref gives some books none, so editions differ only by
+year) or `editor`; a row on `author` re-splits a name (Crossref gives
+Musgrave's chapter `10.1016/b978-155860848-1/50045-0` as `Kenton
+Musgrave, F.`; the row writes `Musgrave, F. Kenton`). Rows apply before
+the key is derived, so the key follows the corrected name. Not
+`AUTHOR=`, which needs a PDF of the book. To pick up later
 conversions in an entry already in `{{bib_stem}}.bib`, run `bib-refresh KEY=…`
 (DOI, arXiv and PMLR entries; it takes `TITLE=` and `SURNAME=` too, keeps a
 longer current title over a cut-short fetched one, and prints every
@@ -263,9 +277,12 @@ new tag. The authors come from the repository's `CITATION.cff` when it
 has one; else from the crate's `Cargo.toml` at the pin (`CARGO_TOML=<path
 in the repository>`, default the root's `Cargo.toml`;
 `authors.workspace = true` is followed to the root's
-`[workspace.package]`; each name as given, its `<email>` dropped, a name
+`[workspace.package]`, and a workspace root with no `[package]` gives its
+`[workspace.package]` authors; each name as given, its `<email>` dropped, a name
 with "developers", "contributors", "team", "authors" or "project" braced as
-an organisation); else from the forge's metadata (GitHub: owner's display
+an organisation; the root's `Cargo.toml` is read for any repository, Rust
+or not, and one that is missing or that `bibtool` cannot use is skipped,
+with a line saying why, while a `CARGO_TOML=` file must be readable); else from the forge's metadata (GitHub: owner's display
 name as author; GitLab: the namespace's name, braced for a group such as
 `{pycodegen}`). The title is the repository's name. When the
 `CITATION.cff`'s `preferred-citation` is a paper already in
@@ -316,9 +333,18 @@ make -C tex bib-add MANUAL=talk PDF="$PWD/build/refs/pdf/slides.pdf" \
   AUTHOR='…' TITLE='…' EVENT='…' YEAR=2008 MONTH=aug ACCESSED=2026-12-13 URL=<slides>
 make -C tex bib-add MANUAL=webpage NOTES=<path/to/NOTES.md> AUTHOR='{<user>}' \
   TITLE='…' YEAR=2016 ACCESSED=… URL=https://www.shadertoy.com/view/<id>
+make -C tex bib-add MANUAL=incollection PDF="$PWD/build/refs/pdf/chapter.pdf" \
+  AUTHOR='…' TITLE='…' BOOKTITLE='…' EDITORS='…' PUBLISHER='…' YEAR=2007 \
+  CHAPTER=1 URL=<the chapter's page>
 ```
 
-(`MANUAL=mastersthesis` like `phdthesis`; no other kinds. `PDF=` is read
+(`MANUAL=mastersthesis` like `phdthesis`; no other kinds.
+`MANUAL=incollection` is a book chapter online with no DOI, such as a
+chapter of an online book on a vendor's site (owner, 2026-12-13), from a
+PDF of the chapter's page the owner saved; `EDITORS=`, `CHAPTER=` and
+`PAGES=` are optional, and `EDITORS=` is not `EDITOR=` because Make
+reads the environment's `EDITOR`. A chapter with a DOI goes through
+`DOI=`. `PDF=` is read
 from `tex/`, so give an absolute path.) A web page or a talk is a `@misc`
 entry whose `howpublished`, written by `bibtool` and never given, says
 what it is (`Web page`, `Slides of a talk at <EVENT>`), with
@@ -388,16 +414,18 @@ sorted keys, no repeated DOI, arXiv id or `url`, a bare `month` that is one of
 BibTeX's macros (`jan` … `dec`), no HTML left in fields, a `pdfsource`
 that is a `.pdf` basename, and, on a manual entry (`pdfsource` or
 `notessource` with no `doi`, `eprint` or PMLR `url`), exactly one of
-`pdfsource` and `notessource` and type `@inproceedings`, `@phdthesis` or
-`@mastersthesis` with exactly its fields (`author`, `title`, `year`, `url`,
-and `booktitle` [+ `pages`] or `school`), or `@misc` with `howpublished`
+`pdfsource` and `notessource` and type `@inproceedings`, `@incollection`,
+`@phdthesis` or `@mastersthesis` with exactly its fields (`author`,
+`title`, `year`, `url`, and `booktitle` [+ `pages`], `booktitle` and
+`publisher` [+ `editor`, `chapter`, `pages`], or `school`), or `@misc` with `howpublished`
 `Web page` or `Slides of a talk at <event>`, `author`, `title`, `year`,
 `url` and `note = {Accessed YYYY-MM-DD}` (a real date, not after today nor
 before `year`), and `month` on a talk only. A `notessource` must name an
 existing `NOTES.md` from the project root, on a Shadertoy web page only; a
 Shadertoy `url` must be `https://www.shadertoy.com/view/<id>`; a software
 entry's `note` must be `Commit <40-hex sha>, <date>` or `Version <tag>,
-commit <40-hex sha>, <date>`. `bib-add` and
+commit <40-hex sha>, <date>`; and no `@misc` has a `journal` (neither
+style prints it). `bib-add` and
 `bib-refresh` apply the same rules to the file with the new entry in
 place, before writing, and write nothing if it fails.
 

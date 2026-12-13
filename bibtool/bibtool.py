@@ -22,6 +22,9 @@ library only and Python 3.9 compatible, so it runs with macOS's
                         AUTHOR=... TITLE=... [YEAR=...] ACCESSED=YYYY-MM-DD URL=...
     make -C tex bib-add MANUAL=talk PDF=<slides.pdf> AUTHOR=... TITLE=... EVENT=...
                         YEAR=... [MONTH=aug] ACCESSED=YYYY-MM-DD URL=...
+    make -C tex bib-add MANUAL=incollection PDF=<saved chapter.pdf> AUTHOR=... TITLE=...
+                        BOOKTITLE=... PUBLISHER=... YEAR=... URL=...
+                        [EDITORS=...] [CHAPTER=N] [PAGES=N--M]
     make -C tex bib-refresh KEY=<key> [TITLE=...] [SURNAME=...] [REKEY=1]
                                       [PDF=... AUTHOR=...]
     make -C tex bib-check
@@ -34,6 +37,7 @@ or directly:
     python3 tools/bibtool/bibtool.py add --manual KIND --pdf PDF | --notes NOTES
                                          --author A --title T [--year Y] --url URL
                                          [--booktitle B [--pages P]] [--school S]
+                                         [--publisher P] [--editor E] [--chapter N]
                                          [--accessed D] [--event E] [--month M]
                                          [--owner-checked] [--surname S] [--bib FILE]
     python3 tools/bibtool/bibtool.py refresh KEY [--title T] [--author A] [--pdf PDF]
@@ -94,6 +98,14 @@ each field it changes:
     @inbook with a booktitle @incollection (Crossref's BibTeX for a book
                              chapter; the styles drop @inbook's booktitle,
                              so the entry printed no venue)
+    @misc with a doi, a      @inproceedings with booktitle = the journal
+    journal and publisher    (DataCite's record of a paper in the
+    The Eurographics         Eurographics Digital Library: neither style
+    Association              prints a @misc's journal, so the venue was
+                             lost; owner, 2026-12-13); with no pages,
+                             pages from the url's handle suffix
+                             (.../10.2312/stag.20141233.001-008 -> 1--8);
+                             keywords and language kept as fetched
     booktitle "... - SODA '06", series SODA '06
                              the repeated series is dropped from the booktitle
     booktitle (any case)     title case: each all-lower-case word
@@ -157,6 +169,15 @@ fetched, the value written and the source that shows it. `add` and
 the record no longer holds the wrong value, both refuse: the source has
 changed, so check it and update the table. Adding a row needs the owner's
 agreement: each row is a decision about the project's sources.
+
+Book and chapter records are the usual case (owner, 2026-12-13): Crossref
+gives some books no edition, so editions differ only by year (a row with
+"fetched": null adds edition), some chapters no editors (adds editor),
+and some names split wrongly (10.1016/b978-155860848-1/50045-0 gives
+"Kenton Musgrave, F.": a row on author writes "Musgrave, F. Kenton").
+Rows apply before the key is derived, so that chapter's key is
+musgrave<year><word>. Each row's source is the publisher's page or the
+book's front matter.
 
 Owner-given title
 -----------------
@@ -262,8 +283,12 @@ and writes note = {Version <tag>, commit <sha>, <commit date>} (the tag
 LaTeX-escaped: v1_0 is v1\\_0); the year, and so the key, is the tagged
 commit's (or date-released of the CITATION.cff at it). The tag must exist:
 on GitHub, /repos/<owner>/<repo>/git/ref/tags/<tag> must answer (so a
-branch name is refused) before /commits/<tag> gives the commit; on GitLab,
-/projects/<path>/repository/tags/<tag> gives it. An unknown tag is refused
+branch name is refused) before /commits/refs/tags/<tag> gives the tagged
+commit (a branch of the same name cannot answer instead; a tag's / stay
+unencoded, as GitHub answered for googleapis/google-cloud-go's
+storage/v1.30.0, 2026-12-13); on GitLab, /projects/<path>/repository/
+tags/<tag> gives it (the tag URL-encoded, / as %2F, as GitLab's API
+documents; not measured with such a tag). An unknown tag is refused
 with the address of the repository's tag list. Which tag: whoever runs the
 tool reads the crate's version in Cargo.lock (the release the build uses),
 finds the matching tag in the repository's tag list (v31.0.1; workspaces
@@ -285,10 +310,16 @@ Source order for the authors, all read at the pinned commit:
    doi), `add` refuses and names the `bib-add DOI=...` to run instead.
 2. Otherwise the authors of the crate's Cargo.toml: --cargo-toml PATH
    (CARGO_TOML=, a path in the repository, such as wgpu/Cargo.toml;
-   default Cargo.toml at its root, and then a missing file goes on to 3),
-   following authors.workspace = true (or authors = { workspace = true })
-   to the root Cargo.toml's [workspace.package]; a workspace root with no
-   [package] gives its [workspace.package] authors, and `add` says so.
+   default Cargo.toml at its root), following authors.workspace = true (or
+   authors = { workspace = true }) to the root Cargo.toml's
+   [workspace.package]; a workspace root with no [package] gives its
+   [workspace.package] authors, and `add` says so (pass CARGO_TOML= for a
+   member crate's own). The root Cargo.toml is read for every repository
+   without a usable CITATION.cff, Rust or not: when it is missing, not
+   UTF-8 text, written in a way bibtool does not read, or gives no authors
+   or authors it refuses, `add` prints why and goes on to 3 (only a failed
+   request, such as a rate limit, stops it). A file named with
+   --cargo-toml is refused instead in those cases: it was asked for.
    Each author is written as given with its <email> dropped, joined by
    "and"; a name with developers, contributors, team, authors or project
    in it is braced as an organisation, and one with a comma or the word
@@ -424,7 +455,21 @@ be https://www.shadertoy.com/view/<id> (www. added; any other path
 refused), and instead of --pdf it may be backed by the owner's notes on
 it, --notes <path from the project root to a file named NOTES.md>,
 recorded as notessource = {<path>} (BibTeX ignores it; unlike a PDF, the
-notes are committed, so the path is kept). Only these kinds are allowed
+notes are committed, so the path is kept).
+
+A book chapter online with no DOI (owner, 2026-12-13; a chapter of an
+online book on a publisher's or vendor's site) is @incollection, from a
+PDF of the chapter's page saved by the owner, with the same url check:
+
+    add --manual incollection --pdf P --author A --title T --booktitle B
+        --publisher P --year Y --url U [--editor E] [--chapter N] [--pages N--M]
+
+written author, title, pdfsource, booktitle, editor, publisher, year,
+chapter, pages, url; the book's title, editors, publisher and year as the
+chapter's page or the book's front matter shows them. A book or chapter
+with a DOI goes through --doi; what its record lacks or gets wrong (no
+edition or editors, a name split wrongly) goes in the corrections table
+(see "Corrections"), not in a manual entry. Only these kinds are allowed
 (MANUAL_TYPES): another needs a test and the owner's agreement. Keys follow
 the convention. `refresh` refuses a manual entry: there is nothing to
 re-fetch, so changes go through the owner.
@@ -454,7 +499,8 @@ share a DOI, arXiv id or url (compared without scheme, www. or trailing
 slash; on GitHub and GITLAB_HOSTS also without .git and case); a bare month is one of
 BibTeX's macros (jan ... dec); no HTML is left in any field; a pdfsource
 field is a .pdf basename; a manual entry (pdfsource or notessource, no
-doi, eprint or PMLR url) is a kind of MANUAL_TYPES (a @misc one told by its
+doi, eprint or PMLR url) is a kind of MANUAL_TYPES (@inproceedings,
+@incollection, @phdthesis, @mastersthesis, or @misc told by its
 howpublished, Web page or Slides of a talk at <event>) with exactly one of
 pdfsource and notessource, its required fields, year and url and no other
 fields, and on a @misc one note = {Accessed YYYY-MM-DD}, a real date not
@@ -462,9 +508,10 @@ after today nor before the year; a notessource is a path from the project
 root to an existing NOTES.md, on a web page at www.shadertoy.com only; a
 url on shadertoy.com is https://www.shadertoy.com/view/<id>; a software
 entry (@misc with a forge url) has note = {Commit <40-hex sha>, <date>}
-or {Version <tag>, commit <40-hex sha>, <date>};
-no text stands between entries (comments go in the header, before the
-first entry). `add` and `refresh` run the same check on the file with the
+or {Version <tag>, commit <40-hex sha>, <date>}; no @misc has a journal
+(neither style prints it; a conference paper is @inproceedings); no text
+stands between entries (comments go in the header, before the first
+entry). `add` and `refresh` run the same check on the file with the
 new entry in place, before writing, and refuse (writing nothing) if it
 fails: they never write what `check` rejects.
 
@@ -593,6 +640,10 @@ ARXIV_VERSION_RE = re.compile(r"v[0-9]+$")
 
 class BibError(Exception):
     """A problem the user must fix; printed without a traceback."""
+
+
+class NotText(BibError):
+    """A response that is not UTF-8 text (raised by `fetch`)."""
 
 
 class NotFound(BibError):
@@ -1160,9 +1211,51 @@ def venue_case(raw):
     return raw[0] + " ".join(out) + raw[-1]
 
 
+# Eurographics (DataCite) records (module docstring, the conversions table):
+# DataCite's BibTeX for a paper in the Eurographics Digital Library is a
+# @misc whose journal is the conference, which no style prints for @misc
+# (owner, 2026-12-13: written as @inproceedings).
+EG_PUBLISHER = "The Eurographics Association"
+EG_HANDLE_RE = re.compile(r"^https?://diglib\.eg\.org/handle/(10\.2312/[^/?#\s]+?)"
+                          r"\.([0-9]+)-([0-9]+)/?$", re.IGNORECASE)
+
+
+def eurographics_inproceedings(entry):
+    """A @misc with a DOI, publisher The Eurographics Association and a
+    journal (DataCite's record of a paper in the Eurographics Digital
+    Library) becomes @inproceedings with that journal as booktitle, and,
+    when it has no pages, pages from the handle's suffix of its url
+    (.../handle/10.2312/stag.20141233.001-008 -> 1--8). Changes `entry` in
+    place; returns [(field, old, new)]."""
+    if (entry.entry_type.lower() != "misc" or not entry_doi(entry)
+            or (entry.value("publisher") or "").strip() != EG_PUBLISHER
+            or not (entry.value("journal") or "").strip()):
+        return []
+    changes = [("type", "@" + entry.entry_type, "@inproceedings")]
+    entry.entry_type = "inproceedings"
+    journal = entry.get("journal")
+    changes.append(("journal", "journal = " + journal, "booktitle = " + journal))
+    fields = []
+    for n, v in entry.fields:
+        if n.lower() == "journal":
+            fields.append(("booktitle", v))
+            m = EG_HANDLE_RE.match((entry.value("url") or "").strip())
+            if entry.get("pages") is None and m and normalize_doi(m.group(1)) == entry_doi(entry):
+                first, last = int(m.group(2)), int(m.group(3))
+                if 0 < first <= last:
+                    pages = "{%d--%d}" % (first, last)
+                    fields.append(("pages", pages))
+                    changes.append(("pages", "(none; the url's handle ends .%s-%s)"
+                                    % (m.group(2), m.group(3)), pages))
+        else:
+            fields.append((n, v))
+    entry.fields = fields
+    return changes
+
+
 def convert_entry(entry):
     """Convert an entry's fields in place; return [(field, old, new)]."""
-    changes = []
+    changes = eurographics_inproceedings(entry)
     new_fields = []
     if entry.entry_type.lower() == "inbook" and entry.value("booktitle"):
         changes.append(("type", "@" + entry.entry_type, "@incollection"))
@@ -1355,6 +1448,13 @@ def check_bib(bib, grandfathered=frozenset()):
         m = software_problem(e)
         if m:
             bad(e, m)
+        if e.entry_type.lower() == "misc" and e.get("journal") is not None:
+            bad(e, "a @misc entry has a journal field, which no style prints for @misc; the "
+                "record was not recognised as a Eurographics paper (publisher The Eurographics "
+                "Association), the one kind bibtool writes as @inproceedings. Stop and ask the "
+                "owner: the corrections table changes fields, not the type, so such a record "
+                "needs another source for the work or a conversion added to bibtool in "
+                "sally_workflow")
         for p in markup_problems(e):
             bad(e, p)
     return problems
@@ -1372,12 +1472,16 @@ def fetch(url, accept=None):
     req = urllib.request.Request(url, headers=headers)
     try:
         with urllib.request.urlopen(req, timeout=TIMEOUT) as resp:
-            return resp.read().decode("utf-8")
+            body = resp.read()
     except urllib.error.HTTPError as err:
         msg = "fetching %s failed: HTTP %d %s" % (url, err.code, err.reason)
         raise (NotFound if err.code == 404 else BibError)(msg)
     except (urllib.error.URLError, OSError) as err:
         raise BibError("fetching %s failed: %s" % (url, err))
+    try:
+        return body.decode("utf-8")
+    except UnicodeDecodeError as err:
+        raise NotText("fetching %s: the response is not UTF-8 text (%s)" % (url, err))
 
 
 def doi_url(doi):
@@ -1822,8 +1926,9 @@ UNKNOWN_HOST_ADVICE = (
      "Cargo.lock, its tag in the repository's tag list)"),
 )
 UNKNOWN_HOST_OTHER = (
-    "for a web page or a talk's slides, MANUAL=webpage or MANUAL=talk with a PDF of it (PDF=; "
-    "tex/AGENTS.md, \"Manual entries\"); a GitLab instance is added to bibtool.gitlab_hosts in "
+    "for a web page or a talk's slides, MANUAL=webpage or MANUAL=talk, and for a book chapter "
+    "online with no DOI, MANUAL=incollection, with a PDF of it (PDF=; tex/AGENTS.md, "
+    "\"Manual entries\"); a GitLab instance is added to bibtool.gitlab_hosts in "
     "workflow.json, with the owner's agreement")
 
 
@@ -2377,20 +2482,24 @@ def _no_tag(tag, repo_url):
 
 def _github_repo(path, fetcher, tag=None):
     """GitHub's REST API, unauthenticated: the repository, the head commit of
-    its default branch (or the commit `tag` names, after checking that the
-    tag exists: /git/ref/tags/<tag>, so a branch name is not taken for a
-    tag), and files at that commit."""
+    its default branch (or the commit of the tag `tag`: /git/ref/tags/<tag>
+    must answer, so an unknown tag or a branch name is refused, then
+    /commits/refs/tags/<tag> gives the tagged commit, never a branch of the
+    same name; the tag's / are kept, measured 2026-12-13 for
+    googleapis/google-cloud-go's storage/v1.30.0), and files at that commit."""
     base = "%s/repos/%s" % (GITHUB_API, path)
     info = _json(fetcher(base, GITHUB_JSON), base)
     branch = _need(info, ["default_branch"], base)
     repo_url = _need(info, ["html_url"], base)
     if tag is not None:
+        quoted = urllib.parse.quote(tag, safe="/")
         try:
-            fetcher("%s/git/ref/tags/%s" % (base, urllib.parse.quote(tag, safe="/")),
-                    GITHUB_JSON)
+            fetcher("%s/git/ref/tags/%s" % (base, quoted), GITHUB_JSON)
         except NotFound:
             raise _no_tag(tag, repo_url)
-    commit_api = "%s/commits/%s" % (base, urllib.parse.quote(tag or branch, safe=""))
+        commit_api = "%s/commits/refs/tags/%s" % (base, quoted)
+    else:
+        commit_api = "%s/commits/%s" % (base, urllib.parse.quote(branch, safe=""))
     commit = _json(fetcher(commit_api, GITHUB_JSON), commit_api)
     sha = _check_sha(_need(commit, ["sha"], commit_api), commit_api)
     date = utc_date(_need(commit, ["commit", "committer", "date"], commit_api), commit_api)
@@ -2480,10 +2589,32 @@ def _cargo_author(repo, cargo_toml, log):
     """The BibTeX author from the crate's Cargo.toml at the pinned commit
     (`cargo_toml`, a path in the repository, or None for the root's
     Cargo.toml), following authors.workspace = true to the root's
-    [workspace.package]; None when there is no such file (unless
-    `cargo_toml` names it) or it gives no authors. Raises BibError."""
+    [workspace.package]; None when it gives no authors. Without
+    `cargo_toml`, the root's Cargo.toml is read for every repository
+    without a usable CITATION.cff, Rust or not: when it is missing, not
+    text, or written in a way bibtool does not read (or gives authors it
+    refuses), `add` says why and goes on to the forge owner (None). A file
+    named with `cargo_toml` that is missing or unreadable is refused
+    (BibError), since it was asked for."""
+    if cargo_toml is not None:
+        return _cargo_author_from(repo, cargo_toml, repo.read_file(cargo_toml), log)
+    try:
+        text = repo.read_file(CARGO_TOML)
+    except NotText as err:  # any other failed fetch (a rate limit) still stops `add`
+        log("the root %s is not used: %s" % (CARGO_TOML, err))
+        return None
+    try:
+        # Reads no other file: every BibError here is about the text.
+        return _cargo_author_from(repo, None, text, log)
+    except BibError as err:
+        log("the root %s at commit %s is not used: %s" % (CARGO_TOML, repo.sha, err))
+    return None
+
+
+def _cargo_author_from(repo, cargo_toml, text, log):
+    """_cargo_author for the file `cargo_toml` (None: the root's), whose
+    text at the pinned commit is `text` (None: missing)."""
     path = cargo_toml or CARGO_TOML
-    text = repo.read_file(path)
     if text is None:
         if cargo_toml:
             raise BibError("the repository has no %s at commit %s" % (path, repo.sha))
@@ -2680,9 +2811,10 @@ def fetch_pmlr(url, fetcher=fetch, log=None):
 
 # --manual kind -> (entry type, required fields beyond author, title, year
 # and url, optional fields). Another kind needs a test and the owner's
-# agreement (webpage and talk: owner, 2026-12-13).
+# agreement (webpage, talk and incollection: owner, 2026-12-13).
 MANUAL_TYPES = {
     "inproceedings": ("inproceedings", ("booktitle",), ("pages",)),
+    "incollection": ("incollection", ("booktitle", "publisher"), ("editor", "chapter", "pages")),
     "phdthesis": ("phdthesis", ("school",), ()),
     "mastersthesis": ("mastersthesis", ("school",), ()),
     "webpage": ("misc", ("howpublished", "note"), ()),
@@ -2911,6 +3043,7 @@ def check_notes(path):
 
 def manual_entry(entry_type, pdf, author, title, year, url, booktitle=None, school=None,
                  pages=None, accessed=None, event=None, month=None, notes=None,
+                 publisher=None, editor=None, chapter=None,
                  owner_checked=False, fetcher=fetch, prober=probe, log=None):
     """An entry for a work with no record to fetch, every field given by the
     owner from the local PDF `pdf` (a basename, from check_pdf), or for a
@@ -2936,7 +3069,8 @@ def manual_entry(entry_type, pdf, author, title, year, url, booktitle=None, scho
                        + (" (or, for a Shadertoy page, --notes: the owner's NOTES.md)"
                           if entry_type == "webpage" else ""))
     given = {"booktitle": booktitle, "school": school, "pages": pages, "month": month,
-             "event": event, "accessed": accessed}
+             "event": event, "accessed": accessed, "publisher": publisher, "editor": editor,
+             "chapter": chapter}
     needs = [n for n in required if n not in ("howpublished", "note")]
     if misc:
         needs.append("accessed")
@@ -2975,6 +3109,12 @@ def manual_entry(entry_type, pdf, author, title, year, url, booktitle=None, scho
     for name in ("booktitle", "school"):
         if given[name] is not None:
             fields.append((name, _check_owner_field("--" + name, given[name], "'...'")))
+    if editor is not None:
+        fields.append(("editor", _check_owner_field("--editor", editor,
+                                                    "'Testeditor, Ann and Other, Bob'")))
+    if publisher is not None:
+        fields.append(("publisher", _check_owner_field("--publisher", publisher,
+                                                       "'Addison-Wesley'")))
     if entry_type == "webpage":
         fields.append(("howpublished", WEBPAGE_MARKER))
     elif entry_type == "talk":
@@ -2987,6 +3127,12 @@ def manual_entry(entry_type, pdf, author, title, year, url, booktitle=None, scho
             raise BibError("--month must be one of BibTeX's month macros (%s), got %r"
                            % (", ".join(MONTH_MACROS), month))
         fields.append(("month", month))
+    if chapter is not None:
+        chapter = chapter.strip()
+        if not re.match(r"^[0-9A-Za-z]+$", chapter):
+            raise BibError("--chapter must be the chapter's number or letter as the book "
+                           "gives it (1, A), got %r" % chapter)
+        fields.append(("chapter", chapter))
     if pages is not None:
         pages = pages.strip()
         if not re.match(r"^[0-9]+(--[0-9]+)?$", pages):
@@ -3273,7 +3419,8 @@ def _log(msg):
 def cmd_add(args):
     if args.manual is not None:
         return cmd_add_manual(args)
-    for opt in ("year", "booktitle", "school", "pages", "accessed", "event", "month", "notes"):
+    for opt in ("year", "booktitle", "school", "pages", "accessed", "event", "month", "notes",
+                "publisher", "editor", "chapter"):
         if getattr(args, opt) is not None:
             raise BibError("--%s is only for --manual" % opt)
     if args.owner_checked:
@@ -3324,7 +3471,8 @@ def cmd_add_manual(args):
     entry = manual_entry(args.manual, pdf, args.author, args.title, args.year, args.url,
                          booktitle=args.booktitle, school=args.school, pages=args.pages,
                          accessed=args.accessed, event=args.event, month=args.month,
-                         notes=notes, owner_checked=args.owner_checked, log=_log)
+                         notes=notes, publisher=args.publisher, editor=args.editor,
+                         chapter=args.chapter, owner_checked=args.owner_checked, log=_log)
     key = add_entry(bib, entry, args.surname or None, grandfathered, log=_log, pdf=pdf)
     write_bib(args.bib, bib)
     print(key)
@@ -3392,8 +3540,12 @@ def main(argv=None):
     a.add_argument("--owner-checked", action="store_true", help="with --manual: accept a url "
                    "that neither the site nor the Internet Archive confirms, after the owner "
                    "opened it in their browser and saved a copy (printed; name it in the hand-over)")
-    a.add_argument("--booktitle", help="with --manual inproceedings")
-    a.add_argument("--pages", help="with --manual inproceedings (N--M)")
+    a.add_argument("--booktitle", help="with --manual inproceedings or incollection (the book)")
+    a.add_argument("--pages", help="with --manual inproceedings or incollection (N or N--M)")
+    a.add_argument("--publisher", help="with --manual incollection: the book's publisher")
+    a.add_argument("--editor", help="with --manual incollection: the book's editors, a BibTeX "
+                   "name list, as the book names them")
+    a.add_argument("--chapter", help="with --manual incollection: the chapter's number")
     a.add_argument("--school", help="with --manual phdthesis or mastersthesis")
     a.add_argument("--surname", help="override the key's surname part (see the module docstring)")
     a.add_argument("--author", help="with --url and no usable CITATION.cff: the BibTeX author "

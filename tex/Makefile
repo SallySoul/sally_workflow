@@ -39,7 +39,10 @@
 #                                  mastersthesis (SCHOOL=), webpage (ACCESSED=YYYY-MM-DD;
 #                                  YEAR= optional: the access year; NOTES=<NOTES.md> instead
 #                                  of PDF= for a Shadertoy page), talk (EVENT= ACCESSED=
-#                                  [MONTH=aug]); OWNER_CHECKED=1 (any kind) after the owner
+#                                  [MONTH=aug]), incollection, a book chapter online with no
+#                                  DOI (BOOKTITLE= PUBLISHER= [EDITORS=] [CHAPTER=]
+#                                  [PAGES=]; EDITORS=, since Make reads the environment's
+#                                  EDITOR); OWNER_CHECKED=1 (any kind) after the owner
 #                                  opened a URL= that neither the site nor the Internet
 #                                  Archive confirms; any non-empty value, even 0, means yes
 #   bib-refresh KEY=<key>          re-fetch an entry in place from its doi or arXiv eprint
@@ -134,9 +137,10 @@ bib-add:
 	  echo "       make bib-add MANUAL=inproceedings|phdthesis|mastersthesis PDF=<paper.pdf> AUTHOR=... TITLE=... YEAR=... URL=<url> BOOKTITLE=... [PAGES=N--M] | SCHOOL=... [OWNER_CHECKED=1]" >&2; \
 	  echo "       make bib-add MANUAL=webpage PDF=<saved page.pdf> | NOTES=<path/to/NOTES.md> AUTHOR=... TITLE=... [YEAR=...] ACCESSED=YYYY-MM-DD URL=<url> [OWNER_CHECKED=1]" >&2; \
 	  echo "       make bib-add MANUAL=talk PDF=<slides.pdf> AUTHOR=... TITLE=... EVENT=... YEAR=... [MONTH=aug] ACCESSED=YYYY-MM-DD URL=<url> [OWNER_CHECKED=1]" >&2; \
+	  echo "       make bib-add MANUAL=incollection PDF=<saved chapter.pdf> AUTHOR=... TITLE=... BOOKTITLE=... PUBLISHER=... YEAR=... URL=<url> [EDITORS=...] [CHAPTER=N] [PAGES=N--M] [OWNER_CHECKED=1]" >&2; \
 	  exit 1; \
 	fi
-	@$(BIBTOOL) add --bib '$(BIB)' $(if $(MANUAL),--manual '$(MANUAL)') $(if $(DOI),--doi '$(DOI)') $(if $(ARXIV),--arxiv '$(ARXIV)') $(if $(URL),--url '$(URL)') $(if $(TAG),--tag '$(TAG)') $(if $(CARGO_TOML),--cargo-toml '$(CARGO_TOML)') $(if $(AUTHOR),--author '$(subst ','\'',$(AUTHOR))') $(if $(TITLE),--title '$(subst ','\'',$(TITLE))') $(if $(PDF),--pdf '$(subst ','\'',$(PDF))') $(if $(YEAR),--year '$(YEAR)') $(if $(BOOKTITLE),--booktitle '$(subst ','\'',$(BOOKTITLE))') $(if $(PAGES),--pages '$(PAGES)') $(if $(SCHOOL),--school '$(subst ','\'',$(SCHOOL))') $(if $(ACCESSED),--accessed '$(ACCESSED)') $(if $(EVENT),--event '$(subst ','\'',$(EVENT))') $(if $(MONTH),--month '$(MONTH)') $(if $(NOTES),--notes '$(subst ','\'',$(NOTES))') $(if $(OWNER_CHECKED),--owner-checked) $(if $(SURNAME),--surname '$(SURNAME)')
+	@$(BIBTOOL) add --bib '$(BIB)' $(if $(MANUAL),--manual '$(MANUAL)') $(if $(DOI),--doi '$(DOI)') $(if $(ARXIV),--arxiv '$(ARXIV)') $(if $(URL),--url '$(URL)') $(if $(TAG),--tag '$(TAG)') $(if $(CARGO_TOML),--cargo-toml '$(CARGO_TOML)') $(if $(AUTHOR),--author '$(subst ','\'',$(AUTHOR))') $(if $(TITLE),--title '$(subst ','\'',$(TITLE))') $(if $(PDF),--pdf '$(subst ','\'',$(PDF))') $(if $(YEAR),--year '$(YEAR)') $(if $(BOOKTITLE),--booktitle '$(subst ','\'',$(BOOKTITLE))') $(if $(PAGES),--pages '$(PAGES)') $(if $(PUBLISHER),--publisher '$(subst ','\'',$(PUBLISHER))') $(if $(EDITORS),--editor '$(subst ','\'',$(EDITORS))') $(if $(CHAPTER),--chapter '$(CHAPTER)') $(if $(SCHOOL),--school '$(subst ','\'',$(SCHOOL))') $(if $(ACCESSED),--accessed '$(ACCESSED)') $(if $(EVENT),--event '$(subst ','\'',$(EVENT))') $(if $(MONTH),--month '$(MONTH)') $(if $(NOTES),--notes '$(subst ','\'',$(NOTES))') $(if $(OWNER_CHECKED),--owner-checked) $(if $(SURNAME),--surname '$(SURNAME)')
 
 # Re-fetch an entry already in the bibliography from the source it names
 # (doi, else arXiv eprint, else PMLR page), with today's conversions, and
@@ -156,11 +160,12 @@ bib-refresh:
 # sorted, no DOI, arXiv id or url appears twice, a bare month is a BibTeX
 # macro (jan ... dec), no HTML is left in a field, a pdfsource is a .pdf
 # basename, a manual entry (pdfsource or notessource, no doi, eprint or PMLR
-# url) is @inproceedings, @phdthesis, @mastersthesis, or @misc marked Web page
+# url) is @inproceedings, @incollection, @phdthesis, @mastersthesis, or @misc marked Web page
 # or Slides of a talk at <event> with note = {Accessed YYYY-MM-DD}, with its
 # fields, a notessource names a NOTES.md (Shadertoy pages only), a Shadertoy
 # url has one form, and a software entry pins a commit (Commit <sha>, <date>,
-# or Version <tag>, commit <sha>, <date>). bib-add and
+# or Version <tag>, commit <sha>, <date>), and no @misc has a journal (no style
+# prints it; bib-add writes Eurographics records as @inproceedings). bib-add and
 # bib-refresh apply the same rules before they write.
 bib-check:
 	@$(BIBTOOL) check --bib '$(BIB)'
