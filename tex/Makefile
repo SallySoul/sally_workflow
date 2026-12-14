@@ -526,9 +526,10 @@ selftest/figureplaceholder: texlive-version
 	@$(call expect-output,check-doc/figureplaceholder,^  at selftest/docs/figureplaceholder/main.tex:13$$)
 
 # An acmart teaser: a \figureplaceholder in a teaserfigure before \maketitle
-# passes, is listed, and the abstract's \ref to it resolves.
+# passes, the abstract's \ref to it resolves, and it is listed at the line of
+# \maketitle, where acmart typesets it.
 selftest/teaser: texlive-version
-	@$(call expect-output,check-doc/teaser,^  at selftest/docs/teaser/main.tex:23$$)
+	@$(call expect-output,check-doc/teaser,^  at selftest/docs/teaser/main.tex:26$$)
 
 # Hand-broken bibliographies (made-up entries, not real references): an
 # entry without doi, eprint or url; two entries out of order; a key that

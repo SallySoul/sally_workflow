@@ -121,7 +121,9 @@ counts stay honest. Under `acmart` the description is also the figure's
   illustrates one topic's short form, a comment above it names that
   topic, and its label is `<topic>:short:fig:teaser`; a document has one
   teaser even when it assembles several topics. It is a
-  `\figureplaceholder` until made, in that topic's figure vocabulary. The
+  `\figureplaceholder` until made, in that topic's figure vocabulary
+  (the document check lists it at the line of `\maketitle`, where
+  `acmart` typesets it). The
   short form does not refer to it by number: in `check-shard`'s build,
   which has no `main.tex`, the `\ref` would be undefined.
   `docs/example-acm/main.tex` shows where it goes.
