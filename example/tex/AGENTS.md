@@ -112,8 +112,19 @@ counts stay honest. Under `acmart` the description is also the figure's
   `<topic>:short:…` so both files can share a document. It may have
   figures, labelled `<topic>:short:fig:…`.
 - **Figures live in the form that shows them.** A long form's figure
-  floats are in its `long.tex`, a short form's in its `short.tex`. A
-  document's `main.tex` holds no figures, and there is no figures shard.
+  floats are in its `long.tex`, a short form's in its `short.tex`. There
+  is no figures shard, and a document's `main.tex` holds no figures but
+  one: its `acmart` teaser.
+- **The teaser** (owner, 2026-12-14). `acmart` sets a `teaserfigure` only
+  when it comes before `\maketitle`, and shards are `\input` after it, so
+  a document's teaser is in its `main.tex`, before `\maketitle`. It
+  illustrates one topic's short form, a comment above it names that
+  topic, and its label is `<topic>:short:fig:teaser`; a document has one
+  teaser even when it assembles several topics. It is a
+  `\figureplaceholder` until made, in that topic's figure vocabulary. The
+  short form does not refer to it by number: in `check-shard`'s build,
+  which has no `main.tex`, the `\ref` would be undefined.
+  `docs/example-acm/main.tex` shows where it goes.
 - **Long refers to long, short to short.** A long form `\shardref`s only
   other topics' long-form labels (`<topic>:…`); a short form only
   short-form labels (`<topic>:short:…`). `\shardref` is `\ref` when the
