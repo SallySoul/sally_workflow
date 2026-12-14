@@ -1,7 +1,9 @@
 % Managed by sally_workflow (https://github.com/SallySoul/sally_workflow): do not edit it here; change it there and run tools/workflow/sync.py.
 % selftest fixture: an acmart teaser, a \figureplaceholder before \maketitle
 % (tex/AGENTS.md, "Topic files"). The document check passes and lists it at
-% line 23; the abstract's \ref fails if acmart drops the teaser.
+% line 26, \maketitle's: acmart typesets the teaser there, not where it is
+% written (moving \maketitle means updating the Makefile's test). The
+% abstract's \ref fails if acmart drops the teaser.
 \documentclass[sigconf,nonacm]{acmart}
 \usepackage{example}
 
@@ -18,8 +20,6 @@
 \end{abstract}
 % The teaser illustrates the short form of the topic teaser.
 \begin{teaserfigure}
-  % \figureplaceholder below is on line 23.
-  %
   \figureplaceholder[3cm]{What the teaser shows.}
   \caption{A placeholder teaser.}\label{teaser:short:fig:teaser}
 \end{teaserfigure}
