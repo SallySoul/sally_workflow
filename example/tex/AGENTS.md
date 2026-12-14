@@ -96,7 +96,8 @@ float is `\figureplaceholder[<height>]{<description>}`: a framed box
 `\linewidth` wide and at least `<height>` tall (default `4cm`), headed
 **Figure placeholder**, holding what the figure shows and what data or
 geometry it needs. Give the float the `\caption` and `\label`
-(`<topic>:fig:…`) the real figure will have, so references work and page
+(`<topic>:fig:…`, or `<topic>:short:fig:…` in a short form) the real
+figure will have, so references work and page
 counts stay honest. Under `acmart` the description is also the figure's
 `\Description`. `shards/example/long.tex` is the template.
 
@@ -107,8 +108,12 @@ counts stay honest. Under `acmart` the description is also the figure's
   Never `\input` into a document.
 - `long.tex`: the long form, thesis style, with figure placeholders.
 - `short.tex`: the short form, written from the approved long form. It
-  stands alone: no figures, no `\shardref` to its own long form, labels
-  `<topic>:short:…` so both files can share a document.
+  stands alone: no `\shardref` to its own long form, labels
+  `<topic>:short:…` so both files can share a document. It may have
+  figures, labelled `<topic>:short:fig:…`.
+- **Figures live in the form that shows them.** A long form's figure
+  floats are in its `long.tex`, a short form's in its `short.tex`. A
+  document's `main.tex` holds no figures, and there is no figures shard.
 - **Long refers to long, short to short.** A long form `\shardref`s only
   other topics' long-form labels (`<topic>:…`); a short form only
   short-form labels (`<topic>:short:…`). `\shardref` is `\ref` when the

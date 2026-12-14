@@ -100,8 +100,9 @@ the real figure will have, in the shared vocabulary (`tex/WORKFLOW.md`).
 
 ### 5. Short form
 
-What it keeps from the approved long form; target length. Stands alone:
-no figures, no `\shardref` to its own long form.
+What it keeps from the approved long form; target length. Its figures,
+if any, each with caption and label (`<topic>:short:fig:…`); they are
+floats in `short.tex`. Stands alone: no `\shardref` to its own long form.
 
 ### 6. Redundancy pass (optional)
 
