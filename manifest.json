@@ -129,6 +129,7 @@
         { "src": "tex/selftest/docs/overfull/main.tex", "dest": "tex/selftest/docs/overfull/main.tex" },
         { "src": "tex/selftest/docs/shardref-missing-label/main.tex", "dest": "tex/selftest/docs/shardref-missing-label/main.tex" },
         { "src": "tex/selftest/docs/shardref-placeholder/main.tex", "dest": "tex/selftest/docs/shardref-placeholder/main.tex" },
+        { "src": "tex/selftest/docs/teaser/main.tex", "dest": "tex/selftest/docs/teaser/main.tex" },
         { "src": "tex/selftest/shards/chktex/long.tex", "dest": "tex/selftest/shards/chktex/long.tex", "render": false },
         { "src": "tex/selftest/shards/duplicate-label/a.tex", "dest": "tex/selftest/shards/duplicate-label/a.tex", "render": false },
         { "src": "tex/selftest/shards/duplicate-label/b.tex", "dest": "tex/selftest/shards/duplicate-label/b.tex", "render": false },
