@@ -229,8 +229,11 @@ Thesis style: full definitions, statements and reasoning.
 ### 4. Short form
 
 Written **only from the approved long form** (STYLE.md §7). It stands
-alone: no figures and no `\shardref` to its own long form. Its labels
-are `<topic>:short:…`. Aim for the proposal's length target; state the
+alone: no `\shardref` to its own long form. Its labels are
+`<topic>:short:…`. It may have figures: floats in `short.tex` itself
+(not in the document's `main.tex`, not in a separate shard), labelled
+`<topic>:short:fig:…`, `\figureplaceholder`s until made, in the topic's
+figure vocabulary. Aim for the proposal's length target; state the
 measured length (columns of `acmart`) in the hand-over and Step notes.
 A related-work short form is the related-work section of
 {{ex.audience}}
