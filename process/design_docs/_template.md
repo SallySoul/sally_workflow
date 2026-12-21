@@ -9,8 +9,13 @@ investigation (a question answered with a recommendation) use
 _investigation-template.md; for a plan over work that already exists (a
 roadmap,
 {{ex.plan_pass}})
+{{#components.tex}}
 use _plan-template.md; for a tex/ topic, _writing-template.md or
 _related-work-template.md. Delete these comments. -->
+{{/components.tex}}
+{{^components.tex}}
+use _plan-template.md. Delete these comments. -->
+{{/components.tex}}
 
 - **Status:** Draft | Proposed | Accepted | On Hold | Implemented | Superseded by [link]
   <!-- one line: the lifecycle value and a date; progress goes in

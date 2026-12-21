@@ -25,7 +25,9 @@ project in one command. Two kinds of file:
 ```text
 manifest.json   components, the files each manages, and the example slots
 process/        workflow/{AGENTS,README,design_docs}.md, the five
-                design_docs/_*template.md, .claude/skills/{implement-proposal,tex-topic}
+                design_docs/_*template.md, .claude/skills/{implement-proposal,tex-topic};
+                the writing and related-work templates and tex-topic go only
+                to projects with the tex component
 sync/           sync.py and ci.py (vendored as tools/workflow/), their tests
 bibtool/        bibtool.py, its tests and fixtures (vendored as tools/bibtool/),
                 and workflow-plainnat.bst (tex/bib/, if the project asks)
@@ -45,8 +47,9 @@ the project's `workflow.json`: `{{name}}`, `{{owner}}`, `{{bib}}`,
 defaults in `manifest.json`), and `{{#legacy_before}}...{{/legacy_before}}`
 for text shown only when the project sets that date (likewise
 `{{#ex.<slot>}}...{{/ex.<slot>}}` for a slot whose default is empty, such
-as `results_dir`). A slot starts its own line and its line ends after it,
-so that a long project value leaves the text around it readable. Three
+as `results_dir`; `{{#components.<c>}}...{{/components.<c>}}` for text
+shown only to projects with component `<c>`). A slot starts its own line
+and its line ends after it, so that a long project value leaves the text around it readable. Three
 values are derived: `{{bib_stem}}` (the `.bib`'s name, as `\bibliography`
 takes it), `{{bib_style}}` (`workflow-plainnat` if `bibtool.bst` is set,
 else `plainnat`) and the section `{{#bibtool.bst}}`. A destination may
@@ -70,9 +73,9 @@ python3 tools/workflow/ci.py --all
 `--init` asks for the settings it is not given (in a terminal), checks
 them as sync does, writes `workflow.json` and the seeded files, syncs and
 prints the checks to run; it commits nothing. Its defaults: every
-component (`--components process,bibtool,tex`), `--bib
-tex/bib/<name>.bib`, the `check_command` `python3 tools/workflow/ci.py`,
-and with bibtool a user agent, an empty corrections table beside the
+component (`--components process,bibtool,tex`), the `check_command`
+`python3 tools/workflow/ci.py`, and with bibtool `--bib
+tex/bib/<name>.bib`, a user agent, an empty corrections table beside the
 `.bib` and, with tex, `bst`. `--example SLOT=TEXT` sets an example slot.
 With the tex component it seeds the companions, the template shards and
 documents of `tex/`, and a `.bib` holding the one entry they cite. The
@@ -89,7 +92,6 @@ and that `ci.py --all` passes in a new project).
 {
   "name": "example",
   "owner": "example-owner",
-  "bib": "tex/bib/example.bib",
   "check_command": "python3 tools/workflow/ci.py",
   "legacy_before": "2026-01-01",
   "components": ["process"],
@@ -101,7 +103,8 @@ and that `ci.py --all` passes in a new project).
 }
 ```
 
-`legacy_before`, `examples` and `bibtool` are optional. The `tex`
+`legacy_before`, `examples` and `bibtool` are optional; so is `bib` (the
+one bibliography), except with the `bibtool` component. The `tex`
 component needs `bibtool`, a `name` of lower-case letters (it names LaTeX
 macros) and `bib` at `tex/bib/<stem>.bib`; its project parts are seeded
 files the managed guides point to: `tex/STYLE-project.md` (terms and
@@ -137,8 +140,11 @@ Sync renders every managed file, writes it and records the source commit
 and each file's hash in `workflow.lock`. It refuses to overwrite a managed
 file edited in the project (or a file it did not write) and prints the
 diff; `--force` overwrites, for a project's first sync. It never commits
-or pushes. `ci.py` runs the common jobs and the project's jobs that the
-branch's changes need; `--help` says more. The common jobs are `workflow`
+or pushes. A project syncs with its own copy of `sync.py`; if that copy is
+too old for the source (it stops at an `unknown placeholder` and writes
+nothing), run the source's from the project's root:
+`python3 <sally_workflow>/sync/sync.py --from <sally_workflow>`.
+`ci.py` runs the common jobs and the project's jobs that the branch's changes need; `--help` says more. The common jobs are `workflow`
 (`sync.py --check`, on every change), `tex` with the `tex` component
 (bibtool's tests, `make -C tex check selftest`, `make -C tex
 arxiv-smoke`, when `tex/`, `tools/bibtool/` or the `.bib` change), and

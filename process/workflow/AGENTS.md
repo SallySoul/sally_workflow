@@ -52,7 +52,17 @@ conventions and build); read both. Where they disagree, stop and ask.
 ## Where the rest is
 
 - `workflow/README.md`: the owner's cheat sheet for this workflow. It
+{{#components.tex}}
   summarizes these rules, `tex/WORKFLOW.md` and the skills.
+{{/components.tex}}
+{{^components.tex}}
+  summarizes these rules and the skill.
+{{/components.tex}}
 - `workflow/design_docs.md`: the statuses, the choice of template and how
   the indexes are kept.
+{{#components.tex}}
 - `.claude/skills/`: `/implement-proposal` and `/tex-topic`.
+{{/components.tex}}
+{{^components.tex}}
+- `.claude/skills/`: `/implement-proposal`.
+{{/components.tex}}

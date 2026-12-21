@@ -30,12 +30,17 @@ that builds something,
 for a question answered with a finding and a recommendation, and
 [_plan-template.md](../design_docs/_plan-template.md) for a plan over
 existing work
+{{#components.tex}}
 ({{ex.plan_pass}}, a roadmap);
 for a `tex/` writing topic,
 from [_writing-template.md](../design_docs/_writing-template.md) (a
 write-up of our own design) or
 [_related-work-template.md](../design_docs/_related-work-template.md) (a
 related-work search ending in a findings report); see `tex/WORKFLOW.md`.
+{{/components.tex}}
+{{^components.tex}}
+({{ex.plan_pass}}, a roadmap).
+{{/components.tex}}
 
 ## Decisions (ADRs)
 
@@ -48,6 +53,7 @@ write a new ADR that supersedes the old one. Name files
 Reports **report**; they do not decide. Designs go in proposals. Every
 report has a row in `design_docs/reports/README.md`, added in the same
 change as the report; the sections of that index are the project's.
+{{#components.tex}}
 
 Findings reports of related-work topics (`tex/WORKFLOW.md`, stage 6) hold
 techniques relevant to {{name}}, software worth looking at, open
@@ -55,6 +61,7 @@ questions and gaps, each written from the topic's approved long form. **A
 findings report's text is not rewritten after it merges**; corrections
 are appended as dated lines, so their rows carry no status. A later
 finding goes in a new report that links the old one, with its own row.
+{{/components.tex}}
 
 ## Archive
 

@@ -166,7 +166,16 @@ class ComponentsTest(unittest.TestCase):
         self.assertFalse([p for p in files if p.startswith(("tex/", "tools/bibtool/"))])
         self.assertNotIn(b"tex/", files["AGENTS.md"])
         self.assertIn(b"and `tools/workflow/`.", files["AGENTS.md"])
-        self.assertNotIn("bibtool", load(os.path.join(root, "workflow.json")))
+        config = load(os.path.join(root, "workflow.json"))
+        self.assertNotIn("bibtool", config)
+        self.assertNotIn("bib", config)
+        # Nothing about writing: no file, and no mention outside the tools,
+        # which are the same in every project.
+        writing = re.compile(r"\btex\b|latex|writing|related.work|\.bib\b", re.I)
+        for path, data in files.items():
+            self.assertIsNone(re.search(r"tex-topic|_writing|_related-work", path), path)
+            if not path.startswith("tools/workflow/") and "implement-proposal" not in path:
+                self.assertIsNone(writing.search(data.decode("utf-8")), path)
         code, out = self.ci_all(root)
         self.assertEqual(code, 0, out)
         self.assertRegex(out.strip().splitlines()[-1], r": workflow \(\d+ s\)\.$")
@@ -177,6 +186,7 @@ class ComponentsTest(unittest.TestCase):
         self.assertEqual(files["refs/proj.bib"], b"")
         self.assertEqual(files["refs/corrections.json"], b"[]\n")
         self.assertFalse([p for p in files if p.startswith("tex/")])
+        self.assertNotIn(".claude/skills/tex-topic/SKILL.md", files)
         self.assertIn(b"`refs/proj.bib`: the one bibliography", files["AGENTS.md"])
         self.assertEqual(load(os.path.join(root, "workflow.json"))["bibtool"],
                          {"user_agent": "proj-bibtool/1 (Python urllib)",
@@ -285,6 +295,11 @@ class AskTest(unittest.TestCase):
         self.assertIn("[tex/bib/demo.bib]", prompts[3])
         self.assertEqual((config["name"], config["owner"], config["bib"], config["components"]),
                          ("demo", "demo-owner", "tex/bib/demo.bib", ["process", "bibtool", "tex"]))
+
+    def test_init_asks_for_no_bib_without_bibtool(self):
+        answers = iter(["demo", "demo-owner", "process"])
+        config = sync_mod.init_config({"examples": {}}, lambda prompt: next(answers))
+        self.assertNotIn("bib", config)
 
     def test_flags_are_not_asked_for(self):
         config = sync_mod.init_config({"name": "demo", "owner": "o"}, lambda p: self.fail(p) if

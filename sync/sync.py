@@ -73,8 +73,9 @@ STANDALONE = re.compile(r"^[ \t]*(\{\{[#^/][a-z_][a-z0-9_.]*\}\})[ \t]*\n", re.M
 # Settings in workflow.json. "ci" is read by ci.py, and "bibtool" by
 # tools/bibtool/bibtool.py at run time, apart from "bst", which chooses a
 # managed file (a manifest entry's "if").
-REQUIRED = ("name", "owner", "bib", "check_command", "components")
-OPTIONAL = ("legacy_before", "examples", "ci", "bibtool")
+# "bib" is required with the bibtool component, whose bibliography it is.
+REQUIRED = ("name", "owner", "check_command", "components")
+OPTIONAL = ("bib", "legacy_before", "examples", "ci", "bibtool")
 BIBTOOL = {"user_agent": str, "gitlab_hosts": list, "corrections": str, "bst": bool}
 RENDERING_BIBTOOL = ("bst",)
 DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
@@ -131,7 +132,7 @@ def check_config(config):
         if key not in REQUIRED and key not in OPTIONAL:
             raise Error("%s: unknown setting %r" % (CONFIG, key))
     for key in ("name", "owner", "bib", "check_command"):
-        if not isinstance(config[key], str) or not config[key]:
+        if key in config and (not isinstance(config[key], str) or not config[key]):
             raise Error("%s: %r must be a non-empty string" % (CONFIG, key))
     lb = config.get("legacy_before")
     if lb is not None and (not isinstance(lb, str) or not DATE.match(lb)):
@@ -139,6 +140,8 @@ def check_config(config):
     comps = config["components"]
     if not isinstance(comps, list) or not all(isinstance(c, str) for c in comps):
         raise Error("%s: components must be a list of names" % CONFIG)
+    if "bibtool" in comps and "bib" not in config:
+        raise Error("%s lacks 'bib', which the bibtool component needs" % CONFIG)
     ex = config.get("examples", {})
     if not isinstance(ex, dict) or not all(isinstance(v, str) for v in ex.values()):
         raise Error("%s: examples must map slot names to text" % CONFIG)
@@ -257,7 +260,9 @@ def check_dest(dest, where="the manifest"):
 # --- Rendering ---------------------------------------------------------
 
 
-def values(config, defaults):
+def values(config, manifest):
+    """What the placeholders stand for in this project."""
+    defaults = manifest.get("examples", {})
     examples = dict(defaults)
     for slot, text in config.get("examples", {}).items():
         if slot not in defaults:
@@ -266,14 +271,20 @@ def values(config, defaults):
                 % (CONFIG, slot, ", ".join(sorted(defaults)))
             )
         examples[slot] = text
-    v = {k: config[k] for k in ("name", "owner", "bib", "check_command")}
+    v = {k: config[k] for k in ("name", "owner", "check_command")}
+    v["bib"] = config.get("bib", "")
     v["legacy_before"] = config.get("legacy_before") or ""
     # Derived values: the .bib's name without directory or extension (as
     # \bibliography names it), and the bibliography style the tex files use.
-    v["bib_stem"] = os.path.splitext(os.path.basename(config["bib"]))[0]
+    v["bib_stem"] = os.path.splitext(os.path.basename(v["bib"]))[0]
     bst = config.get("bibtool", {}).get("bst") is True
     v["bibtool.bst"] = "true" if bst else ""
     v["bib_style"] = "workflow-plainnat" if bst else "plainnat"
+    # components.<c> is set when the project has component c, for text that
+    # belongs to one: {{#components.tex}}...{{/components.tex}}.
+    for name, comp in manifest["components"].items():
+        if not comp.get("always"):
+            v["components." + name] = "true" if name in config["components"] else ""
     for slot, text in examples.items():
         v["ex." + slot] = text
     return v
@@ -321,7 +332,7 @@ def render_all(source, config):
                 "%s: unknown component %r (components: %s)"
                 % (CONFIG, c, ", ".join(k for k in comps if not comps[k].get("always")))
             )
-    v = values(config, manifest.get("examples", {}))
+    v = values(config, manifest)
     files, sources = {}, [MANIFEST]
     for name, comp in comps.items():
         if not comp.get("always") and name not in config["components"]:
@@ -485,9 +496,9 @@ INIT_CHECK_COMMAND = "python3 tools/workflow/ci.py"
 def init_config(opts, ask=None):
     """workflow.json for a new project, from the flags in `opts` (a dict),
     asking `ask(prompt)` for those not given when it is set. Defaults:
-    every component, bib tex/bib/<name>.bib, no project CI jobs, and with
-    bibtool its user agent, an empty corrections table beside the .bib and,
-    with tex, the workflow-plainnat style."""
+    every component, no project CI jobs, and with bibtool the bib
+    tex/bib/<name>.bib, its user agent, an empty corrections table beside
+    the .bib and, with tex, the workflow-plainnat style."""
 
     def value(key, prompt, default=None):
         v = opts.get(key)
@@ -504,15 +515,17 @@ def init_config(opts, ask=None):
     owner = value("owner", "Owner, as template author lines name them")
     comps = value("components", "Components", INIT_COMPONENTS)
     comps = [c.strip() for c in comps.split(",") if c.strip()]
-    bib = value("bib", "Bibliography", "tex/bib/%s.bib" % name)
-    config = {
-        "name": name,
-        "owner": owner,
-        "bib": bib,
+    bib = opts.get("bib")
+    if "bibtool" in comps:
+        bib = value("bib", "Bibliography", "tex/bib/%s.bib" % name)
+    config = {"name": name, "owner": owner}
+    if bib:
+        config["bib"] = bib
+    config.update({
         "check_command": opts.get("check_command") or INIT_CHECK_COMMAND,
         "components": comps,
         "examples": dict(opts.get("examples") or {}),
-    }
+    })
     if "bibtool" in comps:
         bib_dir = os.path.dirname(bib)
         config["bibtool"] = {
@@ -531,14 +544,11 @@ def init_config(opts, ask=None):
 
 def render_seeds(source, config):
     """The seeded files of a new project: {dest: bytes}. They are rendered
-    like managed files, with two more values: components.<c>, set when the
-    project has component c, and corrections, the corrections table's path."""
+    like managed files, with one more value: corrections, the corrections
+    table's path."""
     manifest = load_json(os.path.join(source, MANIFEST), "the source's " + MANIFEST)
     comps = manifest["components"]
-    v = values(config, manifest.get("examples", {}))
-    for name, comp in comps.items():
-        if not comp.get("always"):
-            v["components." + name] = "true" if name in config["components"] else ""
+    v = values(config, manifest)
     v["corrections"] = config.get("bibtool", {}).get("corrections", "")
     files = {}
     for name, comp in comps.items():
@@ -701,7 +711,8 @@ def main(argv=None):
     new.add_argument("--name", help="the project's name")
     new.add_argument("--owner", help="its owner, as template author lines name them")
     new.add_argument("--components", help="comma-separated (default %s)" % INIT_COMPONENTS)
-    new.add_argument("--bib", help="its one bibliography (default tex/bib/<name>.bib)")
+    new.add_argument("--bib", help="its one bibliography, with the bibtool component "
+                     "(default tex/bib/<name>.bib)")
     new.add_argument("--check-command", help="default %s" % INIT_CHECK_COMMAND)
     new.add_argument("--example", action="append", default=[], metavar="SLOT=TEXT",
                      help="example wording for a slot of manifest.json's examples")
