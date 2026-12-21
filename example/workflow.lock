@@ -103,10 +103,10 @@
     "tools/bibtool/fixtures/wayback-available-shadertoy-4ttSWf.json": "sha256:97283de6eabd2b6c10c5e58c1ae768eb94ec10e016eb7233c2e2edb5970186df",
     "tools/bibtool/test_bibtool.py": "sha256:b4512cd34a69490123769b7db0485620376300ea743568ef62c97b1126c1668a",
     "tools/workflow/ci.py": "sha256:107f75259cf57e10538c44598d2c7bfa243af1823f4919785960ca462b279692",
-    "tools/workflow/sync.py": "sha256:4dd5582027167131e9e97acccb74480871da0ecf5db94806a2b162655c46e5f6",
+    "tools/workflow/sync.py": "sha256:68af28126b2d7c1363172252360a02b1d59818b425ddd5ffe8759411e90d9d52",
     "workflow/AGENTS.md": "sha256:1f0c3c488a9f44227b831b342859823011c53d18102ab08fa6c65ed418d8dac3",
     "workflow/README.md": "sha256:592bed97ddbd4cb7ef01cf8883b29dad978e57e14250feb3dc2e51b05c36bbec",
     "workflow/design_docs.md": "sha256:52ae5f6eaf1bc4b1607a77a58f26e2d3383297f620e0cf7b9aca3cddd7d0ab8b"
   },
-  "rev": "af7098863c4b44b1292cb5951ed902c012da0e40"
+  "rev": "0cf9cbc4fe2c2a24f5889aa61f8527ea91a590c4"
 }

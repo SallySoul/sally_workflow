@@ -36,6 +36,10 @@ Owner decision, 2026-12-12: the managed files keep the union of ernst's
 and SALTAR's safeguards, written generically; wording-only differences
 stay SALTAR's.
 
+New (2026-12-20): `_writing-template.md`, `_related-work-template.md` and
+the `tex-topic` skill are managed by the tex component, and the other
+process files' text about writing renders only with it.
+
 In every process file, project vocabulary became a placeholder
 (`{{name}}`, `{{owner}}`, `{{bib}}`, `{{check_command}}`) or an example
 slot with a neutral default (`manifest.json`, `examples`; a slot whose

@@ -16,7 +16,9 @@ one PR containing only the sync output.
   copy) and the files `init` seeds (`seed`), and the default text of
   every example slot.
 - `process/`: the process component, stored as a project holds it, with
-  placeholders.
+  placeholders. Its writing and related-work templates and `tex-topic`
+  skill are the tex component's in `manifest.json`; text about writing in
+  the other files goes in `{{#components.tex}}` sections.
 - `sync/`: `sync.py` (with `--init`, which makes a new project) and
   `ci.py` (vendored into projects as `tools/workflow/`), and the tests
   (`test_*.py`, with `helpers.py`; `test_init.py` is the G4 test).

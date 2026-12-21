@@ -356,6 +356,7 @@ class RenderTest(unittest.TestCase):
         for change in ({"examples": {"no_such_slot": "x"}},
                        {"components": ["process", "nonesuch"]},
                        {"legacy_before": "December"},
+                       {"bib": ""},
                        {"unknown": 1}):
             root = helpers.copy_example(self)
             cfg = load(os.path.join(root, "workflow.json"))
@@ -363,6 +364,27 @@ class RenderTest(unittest.TestCase):
             write(os.path.join(root, "workflow.json"), json.dumps(cfg))
             code, out = helpers.sync(root, "--from", helpers.REPO)
             self.assertEqual(code, 2, (change, out))
+
+    def test_bib_is_required_only_with_bibtool(self):
+        cfg = {"name": "n", "owner": "o", "check_command": "c", "components": ["process"]}
+        sync_mod.check_config(cfg)
+        sync_mod.check_config(dict(cfg, bib="tex/bib/n.bib"))
+        with self.assertRaisesRegex(sync_mod.Error, "lacks 'bib'"):
+            sync_mod.check_config(dict(cfg, components=["process", "bibtool"]))
+
+    def test_dropping_tex_removes_the_writing_files(self):
+        root = helpers.copy_example(self)
+        cfg = load(os.path.join(root, "workflow.json"))
+        cfg["components"] = ["process"]
+        del cfg["bib"], cfg["bibtool"]
+        write(os.path.join(root, "workflow.json"), json.dumps(cfg))
+        code, out = helpers.sync(root, "--from", helpers.REPO)
+        self.assertEqual(code, 0, out)
+        for path in (".claude/skills/tex-topic/SKILL.md", "design_docs/_writing-template.md",
+                     "design_docs/_related-work-template.md"):
+            self.assertFalse(os.path.exists(os.path.join(root, path)), path)
+        with open(os.path.join(root, "workflow", "README.md"), encoding="utf-8") as f:
+            self.assertNotRegex(f.read(), r"\btex\b|LaTeX|_writing|_related-work")
 
     def test_bad_bibtool_settings_are_rejected(self):
         for change in ({"bibtool": {"gitlab_host": ["gitlab.example.org"]}},
@@ -507,7 +529,7 @@ class TexComponentTest(unittest.TestCase):
             self.assertIn("tex component", out, change)
 
     def test_latex_braces_are_never_substituted_silently(self):
-        v = sync_mod.values(self.config(), self.manifest["examples"])
+        v = sync_mod.values(self.config(), self.manifest)
         latex = "\\def\\x{{A}}\\def\\y{{\\z}}\\def\\w{{ a }}\\def\\v{{}}\\def\\u{{1}}"
         self.assertEqual(sync_mod.render(latex + "\\usepackage{{{name}}}", v, "t"),
                          latex + "\\usepackage{example}")

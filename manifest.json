@@ -18,10 +18,7 @@
         { "src": "process/design_docs/_template.md", "dest": "design_docs/_template.md" },
         { "src": "process/design_docs/_investigation-template.md", "dest": "design_docs/_investigation-template.md" },
         { "src": "process/design_docs/_plan-template.md", "dest": "design_docs/_plan-template.md" },
-        { "src": "process/design_docs/_writing-template.md", "dest": "design_docs/_writing-template.md" },
-        { "src": "process/design_docs/_related-work-template.md", "dest": "design_docs/_related-work-template.md" },
-        { "src": "process/.claude/skills/implement-proposal/SKILL.md", "dest": ".claude/skills/implement-proposal/SKILL.md" },
-        { "src": "process/.claude/skills/tex-topic/SKILL.md", "dest": ".claude/skills/tex-topic/SKILL.md" }
+        { "src": "process/.claude/skills/implement-proposal/SKILL.md", "dest": ".claude/skills/implement-proposal/SKILL.md" }
       ],
       "seed": [
         { "src": "seed/AGENTS.md", "dest": "AGENTS.md" },
@@ -106,6 +103,9 @@
     },
     "tex": {
       "files": [
+        { "src": "process/design_docs/_writing-template.md", "dest": "design_docs/_writing-template.md" },
+        { "src": "process/design_docs/_related-work-template.md", "dest": "design_docs/_related-work-template.md" },
+        { "src": "process/.claude/skills/tex-topic/SKILL.md", "dest": ".claude/skills/tex-topic/SKILL.md" },
         { "src": "tex/.chktexrc", "dest": "tex/.chktexrc", "render": false },
         { "src": "tex/AGENTS.md", "dest": "tex/AGENTS.md" },
         { "src": "tex/CLAUDE.md", "dest": "tex/CLAUDE.md", "render": false },

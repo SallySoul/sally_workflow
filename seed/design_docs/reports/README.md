@@ -8,6 +8,7 @@ add one, add its row here in the same change
 
 | Doc | Summary |
 |-----|---------|
+{{#components.tex}}
 
 ## Related work
 
@@ -15,3 +16,4 @@ Findings reports of related-work topics (`tex/WORKFLOW.md`, stage 6).
 
 | Report | Topic | Date | Summary |
 |--------|-------|------|---------|
+{{/components.tex}}
